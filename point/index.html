@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BAR POINT CARD | Music Bar RUFFHOUSE</title>
+<style>
+  html, body { margin:0; padding:0; background:#000000; }
+</style>
+</head>
+<body>
+<script src="https://unpkg.com/html5-qrcode"></script>
+<div style=
+"width:100%; max-width:520px; margin:50px auto; padding:0 20px 55px; background:#000000; color:#ffffff; font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif; text-align:center; box-sizing:border-box;">
+    <!-- =====================================
+       HEADER
+       ===================================== -->
+
+    <div style="margin-bottom:38px; text-align:center;">
+        <div style="font-size:13px; line-height:1.5; letter-spacing:4px; color:#DFFF00; font-weight:700; margin-bottom:12px;">
+            MUSIC BAR RUFFHOUSE
+        </div>
+
+        <div style="font-size:32px; line-height:1.2; font-weight:800; letter-spacing:3px; color:#ffffff; margin:0;">
+            BAR POINT CARD
+        </div>
+
+        <div style="width:50px; height:3px; background:#DFFF00; margin:18px auto 0;">
+        </div>
+    </div>
+    <!-- =====================================
+       INTRO
+       ===================================== -->
+
+    <div style="color:#bbbbbb; font-size:15px; line-height:1.9; margin-bottom:35px; text-align:center;">
+        BAR RUFFHOUSEをご利用いただいた方に<br />
+        ポイントをプレゼントしています。
+    </div>
+    <!-- =====================================
+       POINT AREA
+       ===================================== -->
+
+    <div style="border-top:1px solid #333333; border-bottom:1px solid #333333; padding:28px 0 30px; margin-bottom:30px; text-align:center;">
+        <div style="font-size:13px; line-height:1.5; letter-spacing:3px; color:#999999; margin-bottom:8px;">
+            現在のポイント
+        </div>
+
+        <div id="ptDisplay" style="font-size:68px; line-height:1; font-weight:800; color:#DFFF00; letter-spacing:-2px; margin:14px 0 28px;">
+            0<span style="font-size:20px; font-weight:600; color:#ffffff; letter-spacing:1px; margin-left:5px;">pt</span>
+        </div>
+        <!-- PROGRESS -->
+
+        <div style="font-size:13px; line-height:1.5; letter-spacing:2px; color:#999999; margin-bottom:15px; text-align:left;">
+            ポイントカード
+        </div>
+        <!-- STAMP GRID -->
+
+        <div id="stampGrid" style="width:100%; display:grid; grid-template-columns:repeat(10,1fr); gap:6px; box-sizing:border-box;">
+        </div>
+    </div>
+    <!-- =====================================
+       QR SCAN BUTTON
+       ===================================== -->
+    <button id="scanButton" onclick="startScan()" style=
+    "display:block; width:100%; height:62px; margin:0; padding:0 15px; border:none; border-radius:0; background:#DFFF00; color:#000000; font-family:inherit; font-size:17px; line-height:62px; font-weight:800; letter-spacing:1px; text-align:center; cursor:pointer; box-sizing:border-box;">カメラを起動してポイントGET</button>
+    <!-- =====================================
+       QR READER
+       ===================================== -->
+
+    <div id="reader-area" style="width:100%; margin-top:25px; border:1px solid #333333; background:#111111; overflow:hidden; display:none; box-sizing:border-box;">
+    </div>
+    <!-- =====================================
+       REWARD ACTION AREA
+       ===================================== -->
+
+    <div id="rewardActionArea" style="width:100%; margin-top:25px; display:none; box-sizing:border-box;">
+    </div>
+    <!-- =====================================
+       MEMBER BENEFITS
+       ===================================== -->
+
+    <div style="margin-top:42px; border-top:1px solid #333333; padding-top:28px; text-align:left;">
+        <div style="font-size:13px; line-height:1.5; letter-spacing:3px; color:#DFFF00; font-weight:700; margin-bottom:16px;">
+            会員特典
+        </div>
+        <!-- 5 pt -->
+
+        <div style="display:flex; align-items:center; width:100%; min-height:60px; padding:13px 0; border-bottom:1px solid #292929; box-sizing:border-box;">
+            <div style="width:70px; flex-shrink:0; font-size:17px; line-height:1.4; font-weight:800; color:#DFFF00;">
+                5 pt
+            </div>
+
+            <div style="font-size:15px; line-height:1.6; color:#dddddd;">
+                ハニーローストピーナツをサービス
+            </div>
+        </div>
+        <!-- 10 pt -->
+
+        <div style="display:flex; align-items:center; width:100%; min-height:60px; padding:13px 0; border-bottom:1px solid #292929; box-sizing:border-box;">
+            <div style="width:70px; flex-shrink:0; font-size:17px; line-height:1.4; font-weight:800; color:#DFFF00;">
+                10 pt
+            </div>
+
+            <div style="font-size:15px; line-height:1.6; color:#dddddd;">
+                お好きなドリンクを1杯半額
+            </div>
+        </div>
+    </div>
+    <!-- =====================================
+       TRANSFER
+       ===================================== -->
+
+    <div style="margin-top:35px; border-top:1px solid #333333; padding-top:25px; text-align:left;">
+        <div style="font-size:14px; line-height:1.5; letter-spacing:2px; color:#DFFF00; font-weight:700; margin-bottom:10px;">
+            機種変更・ブラウザ変更はこちら
+        </div>
+
+        <div style="font-size:13px; line-height:1.8; color:#888888; margin-bottom:15px;">
+            ポイントカードを別のスマートフォンやブラウザで 利用する場合は、引き継ぎコードをご利用ください。
+        </div>
+        <!-- 現在の引き継ぎコード -->
+
+        <div style="border:1px solid #333333; padding:15px; margin-bottom:12px; text-align:center; box-sizing:border-box;">
+            <div style="font-size:12px; color:#777777; margin-bottom:7px;">
+                あなたの引き継ぎコード
+            </div>
+
+            <div id="myTransferCode" style="font-size:22px; line-height:1.4; letter-spacing:3px; font-weight:800; color:#DFFF00;">
+                ----
+            </div>
+
+            <div style="font-size:11px; line-height:1.6; color:#666666; margin-top:7px;">
+                機種変更などの際に必要になります。<br />
+                大切に保管してください。
+            </div>
+        </div>
+        <!-- 引き継ぎボタン -->
+        <button id="transferOpenButton" onclick="openTransferArea()" style=
+        "display:block; width:100%; min-height:50px; padding:10px 15px; border:1px solid #555555; border-radius:0; background:#111111; color:#ffffff; font-family:inherit; font-size:14px; font-weight:700; line-height:1.5; cursor:pointer; box-sizing:border-box;">ポイントカードを引き継ぐ</button>
+        <!-- 引き継ぎ入力エリア -->
+
+        <div id="transferArea" style="display:none; margin-top:15px; padding:18px 0 0; border-top:1px solid #292929;">
+            <div style="font-size:13px; line-height:1.8; color:#999999; margin-bottom:12px;">
+                以前のポイントカードに表示されていた 引き継ぎコードを入力してください。
+            </div>
+            <input id="transferCodeInput" type="text" inputmode="text" autocomplete="off" placeholder="例：ABCD-7K2M" style=
+            "display:block; width:100%; height:52px; padding:0 12px; border:1px solid #555555; border-radius:0; background:#111111; color:#ffffff; font-family:inherit; font-size:17px; font-weight:700; letter-spacing:2px; text-align:center; box-sizing:border-box; outline:none;" />
+            <button onclick="transferCard()" style=
+            "display:block; width:100%; min-height:55px; margin-top:10px; padding:10px 15px; border:none; border-radius:0; background:#DFFF00; color:#000000; font-family:inherit; font-size:16px; font-weight:800; line-height:1.5; cursor:pointer; box-sizing:border-box;">
+            ポイントカードを引き継ぐ</button> <button onclick="closeTransferArea()" style=
+            "display:block; width:100%; min-height:42px; margin-top:8px; padding:8px 15px; border:none; background:transparent; color:#777777; font-family:inherit; font-size:13px; cursor:pointer; box-sizing:border-box;">
+            閉じる</button>
+        </div>
+    </div>
+    <!-- =====================================
+       NOTES
+       ===================================== -->
+
+    <div style="margin-top:35px; border-top:1px solid #333333; padding-top:25px; text-align:left;">
+        <div style="font-size:14px; line-height:1.5; letter-spacing:2px; color:#DFFF00; font-weight:700; margin-bottom:15px;">
+            ご利用について
+        </div>
+
+        <div style="font-size:13px; line-height:1.9; color:#999999;">
+            ・1来店につき1pt獲得できます。<br />
+            ・ポイント獲得は1日1回までです。<br />
+            ・5pt特典はポイントを消費せずご利用いただけます。<br />
+            ・10pt特典をご利用いただくと、10ptを消費して0ptになります。<br />
+            ・5pt特典は1回の10ptサイクルにつき1回までご利用いただけます。<br />
+            ・特典をご利用の際は、スタッフにポイントカード画面をご提示ください。<br />
+            ・ポイントカードは、最初に登録したブラウザでご利用ください。<br />
+            ・LINEやFacebook Messengerなどのアプリ内ブラウザで開くと、 別のポイントカードとして認識され、0ptと表示される場合があります。<br />
+            ・機種変更やブラウザ変更などでポイントカードが表示されない場合は、 「ポイントカードを引き継ぐ」から復元できます。
+        </div>
+    </div>
+    <!-- =====================================
+       FOOTER
+       ===================================== -->
+
+    <div style="margin-top:38px; color:#666666; font-size:12px; line-height:1.8; text-align:center;">
+        BAR RUFFHOUSE / TAKAMATSU, KAGAWA
+    </div>
+</div>
+<script>
+/* <![CDATA[ */
+
+/* ==========================================
+   RUFFHOUSE POINT SYSTEM
+   ========================================== */
+
+const API_URL =
+"https://script.google.com/macros/s/AKfycbzOmu62b2c8thahpMh581dALv43h8ypekafRaoDbeBcaYBjsDXkdoPOeoRpRWy8tjt_/exec";
+
+
+/* ==========================================
+   USER ID
+   ========================================== */
+
+let uid =
+  localStorage.getItem(
+    "ruff_uid"
+  );
+
+
+if(!uid){
+
+  uid =
+    "U_" +
+    Math.random()
+    .toString(36)
+    .substring(2,9);
+
+  localStorage.setItem(
+    "ruff_uid",
+    uid
+  );
+
+}
+
+
+/* ==========================================
+   POINT LOAD
+   ========================================== */
+
+function loadPt(){
+
+  fetch(
+    API_URL +
+    "?action=getPoints&userId=" +
+    encodeURIComponent(uid)
+  )
+
+  .then(r => r.json())
+
+  .then(d => {
+
+    const pts =
+      Number(
+        d.points || 0
+      );
+
+
+    const fiveRewardUsed =
+      d.fiveRewardUsed === true ||
+      String(
+        d.fiveRewardUsed
+      ).toUpperCase() === "TRUE";
+
+
+    /* ポイント表示 */
+
+    document.getElementById(
+      "ptDisplay"
+    ).innerHTML =
+
+      pts +
+
+      '<span style="' +
+      'font-size:20px;' +
+      'font-weight:600;' +
+      'color:#ffffff;' +
+      'letter-spacing:1px;' +
+      'margin-left:5px;' +
+      '">' +
+
+      'pt' +
+
+      '<\/span>';
+
+
+    /* スタンプ */
+
+    updateStamps(
+      pts
+    );
+
+
+    /* 特典 */
+
+    updateRewardButtons(
+      pts,
+      fiveRewardUsed
+    );
+
+
+    /* 引き継ぎコード */
+
+    if(
+      d.transferCode
+    ){
+
+      document.getElementById(
+        "myTransferCode"
+      ).innerText =
+        d.transferCode;
+
+    }
+
+  })
+
+  .catch(e => {
+
+    console.error(e);
+
+  });
+
+}
+
+
+/* ==========================================
+   STAMPS
+   ========================================== */
+
+function updateStamps(
+  pts
+){
+
+  const grid =
+    document.getElementById(
+      "stampGrid"
+    );
+
+
+  grid.innerHTML =
+    "";
+
+
+  for(
+    let i = 1;
+    i <= 10;
+    i++
+  ){
+
+    const slot =
+      document.createElement(
+        "div"
+      );
+
+
+    const isActive =
+      (i <= pts);
+
+
+    slot.style.width =
+      "100%";
+
+    slot.style.aspectRatio =
+      "1 / 1";
+
+    slot.style.minWidth =
+      "0";
+
+    slot.style.boxSizing =
+      "border-box";
+
+    slot.style.display =
+      "flex";
+
+    slot.style.alignItems =
+      "center";
+
+    slot.style.justifyContent =
+      "center";
+
+    slot.style.fontSize =
+      "13px";
+
+    slot.style.fontWeight =
+      "600";
+
+
+    if(isActive){
+
+      slot.style.border =
+        "2px solid #DFFF00";
+
+      slot.style.background =
+        "#DFFF00";
+
+      slot.style.color =
+        "#000000";
+
+      slot.style.fontWeight =
+        "800";
+
+      slot.innerText =
+        "★";
+
+    }else{
+
+      slot.style.border =
+        "1px solid #444444";
+
+      slot.style.background =
+        "#111111";
+
+      slot.style.color =
+        "#777777";
+
+      slot.innerText =
+        i;
+
+    }
+
+
+    grid.appendChild(
+      slot
+    );
+
+  }
+
+}
+
+
+/* ==========================================
+   REWARD BUTTONS
+   ========================================== */
+
+function updateRewardButtons(
+  pts,
+  fiveRewardUsed
+){
+
+  const area =
+    document.getElementById(
+      "rewardActionArea"
+    );
+
+
+  area.innerHTML =
+    "";
+
+
+  area.style.display =
+    "none";
+
+
+  /*
+   * 5pt特典
+   */
+
+  if(
+    pts >= 5
+  ){
+
+    area.style.display =
+      "block";
+
+
+    if(
+      !fiveRewardUsed
+    ){
+
+      area.innerHTML +=
+
+        '<div style="' +
+        'margin-bottom:10px;' +
+        'font-size:13px;' +
+        'line-height:1.6;' +
+        'color:#DFFF00;' +
+        'font-weight:700;' +
+        'text-align:center;' +
+        '">' +
+
+        '5ポイント特典をご利用いただけます' +
+
+        '<\/div>' +
+
+
+        '<button ' +
+        'onclick="useReward(\'five\')" ' +
+
+        'style="' +
+        'display:block;' +
+        'width:100%;' +
+        'min-height:58px;' +
+        'padding:12px 15px;' +
+        'margin-bottom:12px;' +
+        'border:none;' +
+        'border-radius:0;' +
+        'background:#DFFF00;' +
+        'color:#000000;' +
+        'font-family:inherit;' +
+        'font-size:16px;' +
+        'font-weight:800;' +
+        'line-height:1.5;' +
+        'letter-spacing:.5px;' +
+        'cursor:pointer;' +
+        'box-sizing:border-box;' +
+        '">' +
+
+        'ピーナツ特典を使用する<br>' +
+
+        '<span style="' +
+        'font-size:13px;' +
+        'font-weight:600;' +
+        '">' +
+
+        '（ポイントは減りません）' +
+
+        '<\/span>' +
+
+        '<\/button>';
+
+    }else{
+
+      area.innerHTML +=
+
+        '<div style="' +
+        'padding:14px 10px;' +
+        'margin-bottom:12px;' +
+        'border:1px solid #444444;' +
+        'font-size:14px;' +
+        'line-height:1.6;' +
+        'color:#999999;' +
+        'text-align:center;' +
+        'box-sizing:border-box;' +
+        '">' +
+
+        '✓ ピーナツ特典 使用済み<br>' +
+
+        '<span style="font-size:12px;">' +
+
+        'この10ポイントサイクルでは使用済みです' +
+
+        '<\/span>' +
+
+        '<\/div>';
+
+    }
+
+  }
+
+
+  /*
+   * 10pt特典
+   */
+
+  if(
+    pts >= 10
+  ){
+
+    area.style.display =
+      "block";
+
+
+    area.innerHTML +=
+
+      '<div style="' +
+      'margin-bottom:10px;' +
+      'font-size:13px;' +
+      'line-height:1.6;' +
+      'color:#DFFF00;' +
+      'font-weight:700;' +
+      'text-align:center;' +
+      '">' +
+
+      '10ポイント特典をご利用いただけます' +
+
+      '<\/div>' +
+
+
+      '<button ' +
+      'onclick="useReward(\'ten\')" ' +
+
+      'style="' +
+      'display:block;' +
+      'width:100%;' +
+      'min-height:58px;' +
+      'padding:12px 15px;' +
+      'border:none;' +
+      'border-radius:0;' +
+      'background:#DFFF00;' +
+      'color:#000000;' +
+      'font-family:inherit;' +
+      'font-size:16px;' +
+      'font-weight:800;' +
+      'line-height:1.5;' +
+      'letter-spacing:.5px;' +
+      'cursor:pointer;' +
+      'box-sizing:border-box;' +
+      '">' +
+
+      'ドリンク半額特典を使用する<br>' +
+
+      '<span style="' +
+      'font-size:13px;' +
+      'font-weight:600;' +
+      '">' +
+
+      '（10pt消費 → 0pt）' +
+
+      '<\/span>' +
+
+      '<\/button>';
+
+  }
+
+}
+
+
+/* ==========================================
+   REWARD USE
+   ========================================== */
+
+function useReward(
+  rewardType
+){
+
+  let message =
+    "";
+
+
+  if(
+    rewardType === "five"
+  ){
+
+    message =
+      "ハニーローストピーナツの特典を使用しますか？\n\n" +
+      "※ポイントは減りません。";
+
+  }
+
+
+  if(
+    rewardType === "ten"
+  ){
+
+    message =
+      "ドリンク半額特典を使用しますか？\n\n" +
+      "10ptを消費して0ptになります。";
+
+  }
+
+
+  if(
+    !confirm(message)
+  ){
+
+    return;
+
+  }
+
+
+  fetch(
+    API_URL,
+    {
+
+      method:
+        "POST",
+
+      headers:{
+        "Content-Type":
+          "text/plain"
+      },
+
+      body:
+        JSON.stringify({
+
+          action:
+            "useReward",
+
+          userId:
+            uid,
+
+          rewardType:
+            rewardType
+
+        })
+
+    }
+  )
+
+  .then(
+    r => r.json()
+  )
+
+  .then(
+    res => {
+
+      if(
+        res.success
+      ){
+
+        if(
+          rewardType === "five"
+        ){
+
+          alert(
+            "ピーナツ特典を使用しました。\n" +
+            "ポイントはそのままです。"
+          );
+
+        }else{
+
+          alert(
+            "ドリンク半額特典を使用しました。\n" +
+            "残ポイント: " +
+            res.newPoints +
+            "pt"
+          );
+
+        }
+
+
+        loadPt();
+
+      }else{
+
+        alert(
+          res.message ||
+          "特典の使用に失敗しました。"
+        );
+
+        loadPt();
+
+      }
+
+    }
+  )
+
+  .catch(
+    err => {
+
+      console.error(
+        err
+      );
+
+      alert(
+        "通信エラーが発生しました。"
+      );
+
+    }
+  );
+
+}
+
+
+/* ==========================================
+   TRANSFER AREA
+   ========================================== */
+
+function openTransferArea(){
+
+  const area =
+    document.getElementById(
+      "transferArea"
+    );
+
+
+  const button =
+    document.getElementById(
+      "transferOpenButton"
+    );
+
+
+  area.style.display =
+    "block";
+
+
+  button.style.display =
+    "none";
+
+
+  document.getElementById(
+    "transferCodeInput"
+  ).focus();
+
+}
+
+
+function closeTransferArea(){
+
+  const area =
+    document.getElementById(
+      "transferArea"
+    );
+
+
+  const button =
+    document.getElementById(
+      "transferOpenButton"
+    );
+
+
+  area.style.display =
+    "none";
+
+
+  button.style.display =
+    "block";
+
+
+  document.getElementById(
+    "transferCodeInput"
+  ).value =
+    "";
+
+}
+
+
+/* ==========================================
+   TRANSFER CARD
+   ========================================== */
+
+function transferCard(){
+
+  const input =
+    document.getElementById(
+      "transferCodeInput"
+    );
+
+
+  const code =
+    input.value
+      .trim()
+      .toUpperCase();
+
+
+  if(
+    !code
+  ){
+
+    alert(
+      "引き継ぎコードを入力してください。"
+    );
+
+    return;
+
+  }
+
+
+  if(
+    !confirm(
+      "この引き継ぎコードのポイントカードに切り替えますか？\n\n" +
+      "現在このブラウザで使用しているポイントカードは、" +
+      "以前のカードに切り替わります。"
+    )
+  ){
+
+    return;
+
+  }
+
+
+  fetch(
+    API_URL,
+    {
+
+      method:
+        "POST",
+
+      headers:{
+        "Content-Type":
+          "text/plain"
+      },
+
+      body:
+        JSON.stringify({
+
+          action:
+            "transfer",
+
+          transferCode:
+            code
+
+        })
+
+    }
+  )
+
+  .then(
+    r => r.json()
+  )
+
+  .then(
+    res => {
+
+      if(
+        res.success
+      ){
+
+        /*
+         * 引き継ぎ元のUser IDを
+         * 現在のブラウザに保存
+         */
+
+        uid =
+          res.userId;
+
+
+        localStorage.setItem(
+          "ruff_uid",
+          uid
+        );
+
+
+        alert(
+          "ポイントカードを引き継ぎました！\n\n" +
+          "現在のポイント：" +
+          res.points +
+          "pt"
+        );
+
+
+        closeTransferArea();
+
+        loadPt();
+
+      }else{
+
+        alert(
+          res.message ||
+          "ポイントカードの引き継ぎに失敗しました。"
+        );
+
+      }
+
+    }
+  )
+
+  .catch(
+    err => {
+
+      console.error(
+        err
+      );
+
+      alert(
+        "通信エラーが発生しました。"
+      );
+
+    }
+  );
+
+}
+
+
+/* ==========================================
+   QR SCANNER
+   ========================================== */
+
+let qrScanner =
+  null;
+
+
+function startScan(){
+
+  const reader =
+    document.getElementById(
+      "reader-area"
+    );
+
+
+  const button =
+    document.getElementById(
+      "scanButton"
+    );
+
+
+  reader.style.display =
+    "block";
+
+
+  button.style.display =
+    "none";
+
+
+  qrScanner =
+    new Html5Qrcode(
+      "reader-area"
+    );
+
+
+  qrScanner.start(
+
+    {
+      facingMode:
+        "environment"
+    },
+
+    {
+      fps:10,
+      qrbox:220
+    },
+
+    decodedText => {
+
+      stopScanner();
+
+      checkQRCode(
+        decodedText
+      );
+
+    },
+
+    errorMessage => {
+
+      /*
+       * QRが見つからない間の
+       * エラーは無視します。
+       */
+
+    }
+
+  )
+
+  .catch(
+    err => {
+
+      console.error(
+        err
+      );
+
+      stopScanner();
+
+      alert(
+        "カメラを起動できませんでした。\n" +
+        "ブラウザのカメラ使用を許可してください。"
+      );
+
+    }
+  );
+
+}
+
+
+/* ==========================================
+   QR SCANNER STOP
+   ========================================== */
+
+function stopScanner(){
+
+  const reader =
+    document.getElementById(
+      "reader-area"
+    );
+
+
+  const button =
+    document.getElementById(
+      "scanButton"
+    );
+
+
+  if(
+    qrScanner
+  ){
+
+    const scanner =
+      qrScanner;
+
+
+    qrScanner =
+      null;
+
+
+    scanner.stop()
+
+    .then(
+      () => {
+
+        try{
+
+          scanner.clear();
+
+        }catch(e){}
+
+      }
+    )
+
+    .catch(
+      err => {
+
+        console.error(
+          err
+        );
+
+        try{
+
+          scanner.clear();
+
+        }catch(e){}
+
+      }
+    );
+
+  }
+
+
+  reader.innerHTML =
+    "";
+
+
+  reader.style.display =
+    "none";
+
+
+  button.style.display =
+    "block";
+
+}
+
+
+/* ==========================================
+   QR CODE CHECK
+   ========================================== */
+
+function checkQRCode(
+  code
+){
+
+  fetch(
+    API_URL,
+    {
+
+      method:
+        "POST",
+
+      headers:{
+        "Content-Type":
+          "text/plain"
+      },
+
+      body:
+        JSON.stringify({
+
+          action:
+            "addPoint",
+
+          userId:
+            uid,
+
+          qrCode:
+            code
+
+        })
+
+    }
+  )
+
+  .then(
+    r => r.json()
+  )
+
+  .then(
+    res => {
+
+      if(
+        res.success
+      ){
+
+        alert(
+          "1ポイント獲得しました！"
+        );
+
+        loadPt();
+
+      }else{
+
+        alert(
+          res.message ||
+          "ポイント付与に失敗しました。"
+        );
+
+        loadPt();
+
+      }
+
+    }
+  )
+
+  .catch(
+    err => {
+
+      console.error(
+        err
+      );
+
+      alert(
+        "通信エラーが発生しました。"
+      );
+
+    }
+  );
+
+}
+
+
+/* ==========================================
+   INITIAL LOAD
+   ========================================== */
+
+loadPt();
+
+/*]]>*/
+</script>
+</body>
+</html>
