@@ -65,7 +65,8 @@ async function load() {
 
 function cleanDesc(t) {
   const raw = (t || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '')
-    .replace(/&amp;/g, '&');
+    .replace(/&amp;/g, '&')
+    .replace(/\(?\s*https?:\/\/www\.barruffhouse\.com\/?\s*\)?/g, '');
   // 宣伝文句を除き、情報の行だけ残す
   const keep = /^(出\s*演|公演名|時\s*間|料\s*金|予\s*約|会\s*場|日\s*時|開場|開演|定\s*員)\s*[：:]/;
   const dateLine = /^\d{4}年\d{1,2}月\d{1,2}日/;
