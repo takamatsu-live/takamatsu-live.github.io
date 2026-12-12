@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RUFFHOUSE スタッフマニュアル</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="マニュアル">
+<meta name="theme-color" content="#111111">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; background:#111; color:#f5f5f5; padding-bottom:40px; }
+  header { position:sticky; top:0; background:#111; padding:14px 16px 10px; border-bottom:3px solid #dfff00; z-index:10; }
+  h1 { margin:0; font-size:20px; letter-spacing:.05em; }
+  h1 span { color:#dfff00; }
+  h1 a { color:#f5f5f5; text-decoration:none; }
+  #status { padding:14px 16px; color:#bbb; font-size:14px; }
+  #body { padding:0 16px; line-height:1.75; font-size:15px; }
+  #body h2 { font-size:20px; color:#dfff00; border-bottom:1px solid #444; padding-bottom:6px; margin:30px 0 10px; }
+  #body h3 { font-size:17px; margin:22px 0 8px; }
+  #body p { margin:6px 0; white-space:pre-wrap; word-break:break-word; }
+  #body li { margin:4px 0 4px 18px; }
+  #pass-screen { padding:60px 24px; text-align:center; }
+  #pass-screen input { width:100%; padding:14px; font-size:20px; text-align:center; border-radius:12px; border:1px solid #444; background:#222; color:#fff; margin:16px 0; }
+  #pass-screen button { width:100%; padding:14px; font-size:17px; font-weight:700; border:none; border-radius:12px; background:#dfff00; color:#111; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<div id="pass-screen" class="hidden">
+  <h1>RUFFHOUSE <span>スタッフマニュアル</span></h1>
+  <input id="pass" type="text" placeholder="合言葉" autocomplete="off">
+  <button id="pass-btn">開く</button>
+</div>
+<div id="app" class="hidden">
+  <header>
+    <h1><a href="index.html">‹ RUFFHOUSE</a> <span>スタッフマニュアル</span></h1>
+  </header>
+  <div id="status">読み込み中…</div>
+  <div id="body"></div>
+</div>
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbwrDqAA-Nj1uDxNuoLSTkjoZqLgF0pboIrKAuWXEf9vBxs-RLeMAMuC8StwU9t3FrNHbA/exec';
+let pass = localStorage.getItem('zaiko-pass') || '';
+const $ = id => document.getElementById(id);
+
+function showApp() { $('pass-screen').classList.add('hidden'); $('app').classList.remove('hidden'); load(); }
+function showPass() { $('app').classList.add('hidden'); $('pass-screen').classList.remove('hidden'); }
+
+async function load() {
+  try {
+    const r = await fetch(API + '?pass=' + encodeURIComponent(pass) + '&mode=manual');
+    const d = await r.json();
+    if (d.error) { localStorage.removeItem('zaiko-pass'); showPass(); return; }
+    if (!d.manual) { $('status').textContent = 'マニュアルは準備中です。'; return; }
+    $('status').textContent = '';
+    render(d.manual);
+  } catch (e) { $('status').textContent = '読み込めませんでした。通信を確認してください。'; }
+}
+
+function render(text) {
+  const body = $('body'); body.innerHTML = '';
+  text.split('\n').forEach(line => {
+    const t = line.trim();
+    if (!t) return;
+    let el;
+    if (t.indexOf('## ') === 0) { el = document.createElement('h2'); el.textContent = t.slice(3); }
+    else if (t.indexOf('### ') === 0) { el = document.createElement('h3'); el.textContent = t.slice(4); }
+    else if (t.indexOf('- ') === 0) { el = document.createElement('li'); el.textContent = t.slice(2); }
+    else { el = document.createElement('p'); el.textContent = t; }
+    body.appendChild(el);
+  });
+}
+
+$('pass-btn').onclick = () => { pass = $('pass').value.trim(); if (!pass) return; localStorage.setItem('zaiko-pass', pass); showApp(); };
+if (pass) showApp(); else showPass();
+</script>
+</body>
+</html>
