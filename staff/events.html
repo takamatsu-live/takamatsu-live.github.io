@@ -21,6 +21,7 @@
   .ev { background:#1e1e1e; border-radius:14px; padding:14px; margin:8px 0; }
   .ev .time { color:#dfff00; font-weight:700; font-size:14px; }
   .ev .title { font-size:17px; font-weight:700; margin-top:3px; line-height:1.45; }
+  .ev .venue { display:inline-block; background:#dfff00; color:#111; font-weight:800; font-size:13px; padding:2px 10px; border-radius:6px; margin-left:8px; vertical-align:2px; }
   .ev .desc { color:#ccc; font-size:14px; margin-top:8px; white-space:pre-wrap; word-break:break-word; line-height:1.6; }
   .none { color:#888; margin:8px 4px; font-size:15px; }
   #pass-screen { padding:60px 24px; text-align:center; }
@@ -63,8 +64,22 @@ async function load() {
 }
 
 function cleanDesc(t) {
-  return (t || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '')
-    .replace(/&amp;/g, '&').replace(/\n{3,}/g, '\n\n').trim();
+  const raw = (t || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '')
+    .replace(/&amp;/g, '&');
+  // 宣伝文句を除き、情報の行だけ残す
+  const keep = /^(出\s*演|公演名|時\s*間|料\s*金|予\s*約|会\s*場|日\s*時|開場|開演)\s*[：:]/;
+  const dateLine = /^\d{4}年\d{1,2}月\d{1,2}日/;
+  const lines = raw.split('\n').map(l => l.trim()).filter(l =>
+    keep.test(l.replace(/　/g, ' ')) || dateLine.test(l));
+  return lines.join('\n');
+}
+
+function venueOf(desc) {
+  const m = desc.match(/会\s*場\s*[：:]\s*(.+)/);
+  const v = m ? m[1] : '';
+  if (/Music Bar|BAR/i.test(v)) return 'BAR';
+  if (/Music&Live|LIVE/i.test(v)) return 'LIVE会場';
+  return '';
 }
 
 function render(events) {
@@ -94,7 +109,10 @@ function render(events) {
     evs.forEach(ev => {
       const div = document.createElement('div'); div.className = 'ev';
       if (ev.time) { const t = document.createElement('div'); t.className = 'time'; t.textContent = ev.time; div.appendChild(t); }
-      const ti = document.createElement('div'); ti.className = 'title'; ti.textContent = ev.title; div.appendChild(ti);
+      const ti = document.createElement('div'); ti.className = 'title'; ti.textContent = ev.title;
+      const venue = venueOf(ev.desc);
+      if (venue) { const b = document.createElement('span'); b.className = 'venue'; b.textContent = venue; ti.appendChild(b); }
+      div.appendChild(ti);
       if (ev.desc) { const de = document.createElement('div'); de.className = 'desc'; de.textContent = ev.desc; div.appendChild(de); }
       sec.appendChild(div);
     });
