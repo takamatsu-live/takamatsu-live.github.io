@@ -72,7 +72,9 @@ function cleanDesc(t) {
   const dateLine = /^\d{4}年\d{1,2}月\d{1,2}日/;
   const lines = raw.split('\n').map(l => l.trim()).filter(l =>
     keep.test(l.replace(/　/g, ' ')) || dateLine.test(l));
-  return lines.join('\n');
+  if (lines.length) return lines.join('\n');
+  // 情報行の形式でない説明は、そのまま表示する
+  return raw.split('\n').map(l => l.trim()).filter(l => l).join('\n');
 }
 
 function venueOf(desc) {
