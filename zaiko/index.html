@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RUFFHOUSE 在庫表</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="在庫表">
+<meta name="theme-color" content="#111111">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; background:#111; color:#f5f5f5; }
+  header { position:sticky; top:0; background:#111; padding:14px 16px 10px; border-bottom:3px solid #dfff00; z-index:10; }
+  h1 { margin:0; font-size:20px; letter-spacing:.05em; }
+  h1 span { color:#dfff00; }
+  .bar { display:flex; gap:8px; margin-top:10px; }
+  .bar input { flex:1; padding:10px 12px; border-radius:10px; border:1px solid #444; background:#222; color:#fff; font-size:16px; }
+  .bar button { padding:10px 14px; border-radius:10px; border:1px solid #444; background:#222; color:#fff; font-size:14px; }
+  .bar button.on { background:#dfff00; color:#111; border-color:#dfff00; font-weight:700; }
+  #status { padding:10px 16px; color:#bbb; font-size:14px; }
+  .cat { padding:16px 16px 4px; font-size:13px; color:#dfff00; font-weight:700; letter-spacing:.1em; }
+  .item { display:flex; align-items:center; gap:10px; margin:8px 12px; padding:12px; background:#1e1e1e; border-radius:14px; }
+  .item.alert { border:1px solid #e33; }
+  .name { flex:1; font-size:16px; line-height:1.35; }
+  .judge { font-size:12px; color:#e66; font-weight:700; }
+  .stock { font-size:24px; font-weight:800; min-width:44px; text-align:center; white-space:nowrap; }
+  .stock.zero { color:#ff5555; }
+  .btn { width:48px; height:48px; border-radius:50%; border:none; font-size:26px; font-weight:700; }
+  .minus { background:#333; color:#fff; }
+  .plus { background:#dfff00; color:#111; }
+  .btn:active { transform:scale(.94); }
+  #pass-screen { padding:60px 24px; text-align:center; }
+  #pass-screen input { width:100%; padding:14px; font-size:20px; text-align:center; border-radius:12px; border:1px solid #444; background:#222; color:#fff; margin:16px 0; }
+  #pass-screen button { width:100%; padding:14px; font-size:17px; font-weight:700; border:none; border-radius:12px; background:#dfff00; color:#111; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<div id="pass-screen" class="hidden">
+  <h1>RUFFHOUSE <span>在庫表</span></h1>
+  <input id="pass" type="text" placeholder="合言葉" autocomplete="off">
+  <button id="pass-btn">開く</button>
+</div>
+<div id="app" class="hidden">
+  <header>
+    <h1>RUFFHOUSE <span>在庫表</span></h1>
+    <div class="bar">
+      <input id="search" type="search" placeholder="品名で検索">
+      <button id="filter">要発注のみ</button>
+      <button id="reload">更新</button>
+    </div>
+  </header>
+  <div id="status">読み込み中…</div>
+  <div id="list"></div>
+</div>
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbzX1dR5hFg0HsvMJwcnb0o1hHBSxts5TbShSfYeExjzXkHqRos5kZyr82HvlbQERGqd4g/exec';
+let pass = localStorage.getItem('zaiko-pass') || '';
+let items = [], onlyAlert = false;
+
+const $ = id => document.getElementById(id);
+function showApp() { $('pass-screen').classList.add('hidden'); $('app').classList.remove('hidden'); load(); }
+function showPass() { $('app').classList.add('hidden'); $('pass-screen').classList.remove('hidden'); }
+
+async function load() {
+  $('status').textContent = '読み込み中…';
+  try {
+    const r = await fetch(API + '?pass=' + encodeURIComponent(pass));
+    const d = await r.json();
+    if (d.error) { localStorage.removeItem('zaiko-pass'); showPass(); $('status').textContent=''; return; }
+    items = d.items; render();
+    const n = items.filter(i => i.judge === '要発注').length;
+    $('status').textContent = '要発注 ' + n + '品目 ／ 全' + items.length + '品目';
+  } catch (e) { $('status').textContent = '読み込めませんでした。通信を確認して「更新」を押してください。'; }
+}
+
+function render() {
+  const q = $('search').value.trim();
+  const list = $('list'); list.innerHTML = '';
+  let cat = '';
+  items.forEach(it => {
+    if (onlyAlert && it.judge !== '要発注') return;
+    if (q && it.name.indexOf(q) < 0) return;
+    if (it.category !== cat) { cat = it.category; const c = document.createElement('div'); c.className='cat'; c.textContent = cat; list.appendChild(c); }
+    const div = document.createElement('div');
+    div.className = 'item' + (it.judge === '要発注' ? ' alert' : '');
+    div.innerHTML = '<div class="name"></div><button class="btn minus">−</button><div class="stock"></div><button class="btn plus">＋</button>';
+    div.querySelector('.name').textContent = it.name;
+    if (it.judge === '要発注') { const j=document.createElement('div'); j.className='judge'; j.textContent='要発注'; div.querySelector('.name').appendChild(j); }
+    const st = div.querySelector('.stock');
+    st.textContent = it.stock;
+    if (Number(it.stock) === 0) st.classList.add('zero');
+    div.querySelector('.plus').onclick = () => change(it, 'in', 1);
+    div.querySelector('.minus').onclick = () => change(it, 'out', 1);
+    div.querySelector('.name').onclick = () => {
+      const v = prompt(it.name + ' の実在庫（棚卸）を入力してください', it.stock);
+      if (v !== null && v !== '' && !isNaN(v)) change(it, 'set', Number(v));
+    };
+    list.appendChild(div);
+  });
+}
+
+async function change(it, op, qty) {
+  $('status').textContent = '記録中…';
+  try {
+    await fetch(API, { method:'POST', body: JSON.stringify({pass, name: it.name, op, qty}) });
+    await load();
+  } catch (e) { $('status').textContent = '記録できませんでした。もう一度お試しください。'; }
+}
+
+$('pass-btn').onclick = () => { pass = $('pass').value.trim(); localStorage.setItem('zaiko-pass', pass); showApp(); };
+$('reload').onclick = load;
+$('filter').onclick = () => { onlyAlert = !onlyAlert; $('filter').classList.toggle('on', onlyAlert); render(); };
+$('search').oninput = render;
+if (pass) showApp(); else showPass();
+</script>
+</body>
+</html>
