@@ -82,7 +82,7 @@ function venueOf(desc) {
   if (/Music Bar/i.test(v)) return '1F';
   if (/1F/.test(v)) return '1F';
   if (/2F/.test(v)) return '2F';
-  return '';
+  return '2F'; // 会場表記が無い公演は2F扱い
 }
 
 function render(events) {
