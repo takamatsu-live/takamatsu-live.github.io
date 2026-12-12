@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RUFFHOUSE 公演スケジュール</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="公演">
+<meta name="theme-color" content="#111111">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; background:#111; color:#f5f5f5; padding-bottom:40px; }
+  header { position:sticky; top:0; background:#111; padding:14px 16px 10px; border-bottom:3px solid #dfff00; z-index:10; }
+  h1 { margin:0; font-size:20px; letter-spacing:.05em; }
+  h1 span { color:#dfff00; }
+  h1 a { color:#f5f5f5; text-decoration:none; }
+  #status { padding:14px 16px; color:#bbb; font-size:14px; }
+  .day { margin:18px 12px 0; }
+  .day h2 { font-size:17px; margin:0 4px 8px; color:#dfff00; }
+  .day.today h2 { color:#111; background:#dfff00; display:inline-block; padding:3px 12px; border-radius:8px; }
+  .ev { background:#1e1e1e; border-radius:14px; padding:14px; margin:8px 0; }
+  .ev .time { color:#dfff00; font-weight:700; font-size:14px; }
+  .ev .title { font-size:17px; font-weight:700; margin-top:3px; line-height:1.45; }
+  .ev .desc { color:#ccc; font-size:14px; margin-top:8px; white-space:pre-wrap; word-break:break-word; line-height:1.6; }
+  .none { color:#888; margin:8px 4px; font-size:15px; }
+  #pass-screen { padding:60px 24px; text-align:center; }
+  #pass-screen input { width:100%; padding:14px; font-size:20px; text-align:center; border-radius:12px; border:1px solid #444; background:#222; color:#fff; margin:16px 0; }
+  #pass-screen button { width:100%; padding:14px; font-size:17px; font-weight:700; border:none; border-radius:12px; background:#dfff00; color:#111; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<div id="pass-screen" class="hidden">
+  <h1>RUFFHOUSE <span>公演スケジュール</span></h1>
+  <input id="pass" type="text" placeholder="合言葉" autocomplete="off">
+  <button id="pass-btn">開く</button>
+</div>
+<div id="app" class="hidden">
+  <header>
+    <h1><a href="index.html">‹ RUFFHOUSE</a> <span>公演スケジュール</span></h1>
+  </header>
+  <div id="status">読み込み中…</div>
+  <div id="list"></div>
+</div>
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbwrDqAA-Nj1uDxNuoLSTkjoZqLgF0pboIrKAuWXEf9vBxs-RLeMAMuC8StwU9t3FrNHbA/exec';
+let pass = localStorage.getItem('zaiko-pass') || '';
+const $ = id => document.getElementById(id);
+const WDAY = ['日','月','火','水','木','金','土'];
+
+function showApp() { $('pass-screen').classList.add('hidden'); $('app').classList.remove('hidden'); load(); }
+function showPass() { $('app').classList.add('hidden'); $('pass-screen').classList.remove('hidden'); }
+
+async function load() {
+  try {
+    const r = await fetch(API + '?pass=' + encodeURIComponent(pass) + '&mode=events');
+    const d = await r.json();
+    if (d.error === 'pass') { localStorage.removeItem('zaiko-pass'); showPass(); return; }
+    if (!d.events) { $('status').textContent = '公演表示は準備中です。'; return; }
+    $('status').textContent = '今日から14日分の公演（カレンダー連動）';
+    render(d.events);
+  } catch (e) { $('status').textContent = '読み込めませんでした。通信を確認してください。'; }
+}
+
+function render(events) {
+  const list = $('list'); list.innerHTML = '';
+  const byDay = {};
+  events.forEach(ev => { (byDay[ev.date] = byDay[ev.date] || []).push(ev); });
+  const today = new Date(); today.setHours(0,0,0,0);
+  for (let i = 0; i < 14; i++) {
+    const d = new Date(today.getTime() + i * 86400000);
+    const key = d.getFullYear() + '/' + (d.getMonth()+1) + '/' + d.getDate();
+    const evs = byDay[key] || [];
+    if (i > 6 && evs.length === 0) continue;
+    const sec = document.createElement('div');
+    sec.className = 'day' + (i === 0 ? ' today' : '');
+    const h = document.createElement('h2');
+    h.textContent = (i === 0 ? '今日 ' : i === 1 ? '明日 ' : '') +
+      (d.getMonth()+1) + '月' + d.getDate() + '日（' + WDAY[d.getDay()] + '）';
+    sec.appendChild(h);
+    if (evs.length === 0) {
+      const n = document.createElement('div'); n.className = 'none'; n.textContent = '公演なし';
+      sec.appendChild(n);
+    }
+    evs.forEach(ev => {
+      const div = document.createElement('div'); div.className = 'ev';
+      if (ev.time) { const t = document.createElement('div'); t.className = 'time'; t.textContent = ev.time; div.appendChild(t); }
+      const ti = document.createElement('div'); ti.className = 'title'; ti.textContent = ev.title; div.appendChild(ti);
+      if (ev.desc) { const de = document.createElement('div'); de.className = 'desc'; de.textContent = ev.desc; div.appendChild(de); }
+      sec.appendChild(div);
+    });
+    list.appendChild(sec);
+  }
+}
+
+$('pass-btn').onclick = () => { pass = $('pass').value.trim(); if (!pass) return; localStorage.setItem('zaiko-pass', pass); showApp(); };
+if (pass) showApp(); else showPass();
+</script>
+</body>
+</html>
