@@ -67,7 +67,7 @@ function cleanDesc(t) {
   const raw = (t || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '')
     .replace(/&amp;/g, '&');
   // 宣伝文句を除き、情報の行だけ残す
-  const keep = /^(出\s*演|公演名|時\s*間|料\s*金|予\s*約|会\s*場|日\s*時|開場|開演)\s*[：:]/;
+  const keep = /^(出\s*演|公演名|時\s*間|料\s*金|予\s*約|会\s*場|日\s*時|開場|開演|定\s*員)\s*[：:]/;
   const dateLine = /^\d{4}年\d{1,2}月\d{1,2}日/;
   const lines = raw.split('\n').map(l => l.trim()).filter(l =>
     keep.test(l.replace(/　/g, ' ')) || dateLine.test(l));
@@ -77,8 +77,8 @@ function cleanDesc(t) {
 function venueOf(desc) {
   const m = desc.match(/会\s*場\s*[：:]\s*(.+)/);
   const v = m ? m[1] : '';
-  if (/Music Bar|BAR/i.test(v)) return 'BAR';
-  if (/Music&Live|LIVE/i.test(v)) return 'LIVE会場';
+  if (/Music Bar|BAR|1F/i.test(v)) return '1F';
+  if (/Music&Live|LIVE|2F/i.test(v)) return '2F';
   return '';
 }
 
