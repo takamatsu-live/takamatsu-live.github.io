@@ -62,7 +62,20 @@ async function load() {
   } catch (e) { $('status').textContent = '読み込めませんでした。通信を確認してください。'; }
 }
 
+function cleanDesc(t) {
+  return (t || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '')
+    .replace(/&amp;/g, '&').replace(/\n{3,}/g, '\n\n').trim();
+}
+
 function render(events) {
+  // 同じ公演の終日＋時刻付き重複を1件にまとめる（時刻付きを優先）
+  const seen = {};
+  events.forEach(ev => {
+    ev.desc = cleanDesc(ev.desc);
+    const key = ev.date + '|' + ev.desc.slice(0, 60);
+    if (!seen[key] || (ev.time && !seen[key].time)) seen[key] = ev;
+  });
+  events = Object.values(seen);
   const list = $('list'); list.innerHTML = '';
   const byDay = {};
   events.forEach(ev => { (byDay[ev.date] = byDay[ev.date] || []).push(ev); });
