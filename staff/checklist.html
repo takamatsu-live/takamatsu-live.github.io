@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RUFFHOUSE チェックリスト</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="チェックリスト">
+<meta name="theme-color" content="#111111">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; background:#111; color:#f5f5f5; padding-bottom:40px; }
+  header { position:sticky; top:0; background:#111; padding:14px 16px 10px; border-bottom:3px solid #dfff00; z-index:10; }
+  h1 { margin:0; font-size:20px; letter-spacing:.05em; }
+  h1 span { color:#dfff00; }
+  h1 a { color:#f5f5f5; text-decoration:none; }
+  .date { color:#bbb; font-size:13px; margin-top:4px; }
+  .tabs { display:flex; gap:8px; padding:14px 16px 0; }
+  .tabs button { flex:1; padding:12px 4px; border-radius:12px; border:1px solid #444; background:#222; color:#fff; font-size:15px; font-weight:700; }
+  .tabs button.on { background:#dfff00; color:#111; border-color:#dfff00; }
+  .progress { margin:14px 16px 0; background:#222; border-radius:8px; height:12px; overflow:hidden; }
+  .progress div { background:#dfff00; height:100%; width:0; transition:width .25s; }
+  .count { padding:8px 16px 0; color:#bbb; font-size:14px; }
+  .item { display:flex; align-items:center; gap:12px; margin:8px 12px; padding:14px; background:#1e1e1e; border-radius:14px; font-size:16px; line-height:1.4; }
+  .item .box { width:28px; height:28px; border-radius:8px; border:2px solid #666; flex:none; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:800; color:#111; }
+  .item.done { opacity:.55; }
+  .item.done .box { background:#dfff00; border-color:#dfff00; }
+  .item.done .label { text-decoration:line-through; }
+  .note { margin:12px; padding:12px 14px; background:#262626; border:1px solid #dfff00; border-radius:14px; font-size:15px; line-height:1.6; }
+  #reset { display:block; margin:18px auto 0; padding:11px 22px; border-radius:10px; border:1px solid #444; background:#222; color:#fff; font-size:15px; }
+  #pass-screen { padding:60px 24px; text-align:center; }
+  #pass-screen input { width:100%; padding:14px; font-size:20px; text-align:center; border-radius:12px; border:1px solid #444; background:#222; color:#fff; margin:16px 0; }
+  #pass-screen button { width:100%; padding:14px; font-size:17px; font-weight:700; border:none; border-radius:12px; background:#dfff00; color:#111; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<div id="pass-screen" class="hidden">
+  <h1>RUFFHOUSE <span>チェックリスト</span></h1>
+  <input id="pass" type="text" placeholder="合言葉" autocomplete="off">
+  <button id="pass-btn">開く</button>
+</div>
+<div id="app" class="hidden">
+  <header>
+    <h1><a href="index.html">‹ RUFFHOUSE</a> <span>チェックリスト</span></h1>
+    <div class="date" id="date"></div>
+  </header>
+  <div class="tabs" id="tabs"></div>
+  <div class="progress"><div id="bar"></div></div>
+  <div class="count" id="count"></div>
+  <div id="list"></div>
+  <div id="note"></div>
+  <button id="reset">このリストのチェックを全部外す</button>
+</div>
+<script>
+const LISTS = [
+  { id:'open', name:'開店準備', items:[
+    '暗証番号を入力し、チェックボタンを押す','店内照明をON','クーラーを確認','客席側の照明を確認',
+    'トイレの照明をON','DJブース前の照明を確認','カウンター側の照明・設備を確認','空気清浄機をON',
+    'アロマウォーターを確認','PCをON','iTunesを起動','VestaxをON','VictorをON',
+    '「Audio in」の表示を確認','PGM2を上げる','iPadを起動','Funfoを確認','TVをON',
+    'ホットドリンク用のお湯を準備','ブラックボードを入口前に設置'
+  ], note:'すべての項目を確認したら営業スタートです。音響は Vestax → Victor → PGM2 の順番厳守。' },
+  { id:'live', name:'ライブ前', items:[
+    'ドリンク類を補充','新しい商品は奥へ','賞味期限を確認','ビール・ノンアルコールを確認',
+    'ジュース類を確認','ミネラルウォーターを確認','カップ類を確認','ホット用カップを確認',
+    'コーヒー・お茶類を確認','レモン・ライムを確認','ストローを確認','ポップコーンを確認',
+    '在庫不足があればホワイトボードへ記入'
+  ], note:'帰る前に「補充まで」がスタッフの仕事です。次のスタッフが困らない状態にしてから退店してください。' },
+  { id:'close', name:'閉店', items:[
+    'ドリンク類を整理','補充が残っていれば補充','ポットのお湯を捨てる','TVを消す',
+    'iPadのアプリを終了','iPadの画面を消す','音量を0にする','Victor OFF','Vestax OFF',
+    'iTunesを終了','PCの電源OFF','照明を消す','クーラーを消す','鍵を閉める'
+  ], note:'音響は Victor → Vestax の順でOFF。最後に「電気・クーラー・PC・音響・鍵」をもう一度確認してから退店してください。' }
+];
+
+let pass = localStorage.getItem('zaiko-pass') || '';
+const $ = id => document.getElementById(id);
+const today = new Date();
+const dateKey = today.getFullYear() + '-' + (today.getMonth()+1) + '-' + today.getDate();
+$('date').textContent = today.getFullYear() + '年' + (today.getMonth()+1) + '月' + today.getDate() + '日（日付が変わるとチェックは自動でリセットされます）';
+
+let current = LISTS[0];
+function stateKey() { return 'checklist-' + dateKey + '-' + current.id; }
+function loadState() { try { return JSON.parse(localStorage.getItem(stateKey()) || '[]'); } catch(e) { return []; } }
+function saveState(s) { localStorage.setItem(stateKey(), JSON.stringify(s)); }
+
+function renderTabs() {
+  const tabs = $('tabs'); tabs.innerHTML = '';
+  LISTS.forEach(l => {
+    const b = document.createElement('button');
+    b.textContent = l.name;
+    if (l.id === current.id) b.className = 'on';
+    b.onclick = () => { current = l; renderTabs(); renderList(); };
+    tabs.appendChild(b);
+  });
+}
+
+function renderList() {
+  const state = loadState();
+  const list = $('list'); list.innerHTML = '';
+  current.items.forEach((label, i) => {
+    const div = document.createElement('div');
+    div.className = 'item' + (state[i] ? ' done' : '');
+    const box = document.createElement('div'); box.className = 'box'; box.textContent = state[i] ? '✓' : '';
+    const lab = document.createElement('div'); lab.className = 'label'; lab.textContent = label;
+    div.appendChild(box); div.appendChild(lab);
+    div.onclick = () => { const s = loadState(); s[i] = !s[i]; saveState(s); renderList(); };
+    list.appendChild(div);
+  });
+  const done = current.items.filter((_, i) => state[i]).length;
+  $('bar').style.width = (done / current.items.length * 100) + '%';
+  $('count').textContent = done + ' / ' + current.items.length + ' 完了' + (done === current.items.length ? '　🎉 全部完了！' : '');
+  $('note').innerHTML = '';
+  const n = document.createElement('div'); n.className = 'note'; n.textContent = current.note;
+  $('note').appendChild(n);
+}
+
+$('reset').onclick = () => { if (confirm(current.name + 'のチェックを全部外しますか？')) { saveState([]); renderList(); } };
+
+function showApp() { $('pass-screen').classList.add('hidden'); $('app').classList.remove('hidden'); renderTabs(); renderList(); }
+function showPass() { $('app').classList.add('hidden'); $('pass-screen').classList.remove('hidden'); }
+$('pass-btn').onclick = () => { pass = $('pass').value.trim(); if (!pass) return; localStorage.setItem('zaiko-pass', pass); showApp(); };
+if (pass) showApp(); else showPass();
+</script>
+</body>
+</html>
