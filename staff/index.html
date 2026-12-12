@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RUFFHOUSE スタッフ</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="RUFFHOUSE">
+<meta name="theme-color" content="#111111">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; background:#111; color:#f5f5f5; }
+  header { padding:18px 16px 12px; border-bottom:3px solid #dfff00; }
+  h1 { margin:0; font-size:22px; letter-spacing:.05em; }
+  h1 span { color:#dfff00; }
+  .sub { color:#bbb; font-size:13px; margin-top:4px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:16px; }
+  .tile { display:block; background:#1e1e1e; border-radius:16px; padding:20px 14px; text-decoration:none; color:#f5f5f5; }
+  .tile:active { transform:scale(.97); }
+  .tile .icon { font-size:30px; line-height:1; }
+  .tile .label { font-size:17px; font-weight:700; margin-top:10px; }
+  .tile .desc { font-size:12px; color:#aaa; margin-top:3px; line-height:1.4; }
+  .tile.main { border:1px solid #dfff00; }
+  .cat { padding:8px 16px 0; font-size:13px; color:#dfff00; font-weight:700; letter-spacing:.1em; }
+  #pass-screen { padding:60px 24px; text-align:center; }
+  #pass-screen input { width:100%; padding:14px; font-size:20px; text-align:center; border-radius:12px; border:1px solid #444; background:#222; color:#fff; margin:16px 0; }
+  #pass-screen button { width:100%; padding:14px; font-size:17px; font-weight:700; border:none; border-radius:12px; background:#dfff00; color:#111; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<div id="pass-screen" class="hidden">
+  <h1>RUFFHOUSE <span>スタッフ</span></h1>
+  <input id="pass" type="text" placeholder="合言葉" autocomplete="off">
+  <button id="pass-btn">開く</button>
+</div>
+<div id="app" class="hidden">
+  <header>
+    <h1>RUFFHOUSE <span>スタッフ</span></h1>
+    <div class="sub">仕事の入口はここから</div>
+  </header>
+
+  <div class="cat">業務</div>
+  <div class="grid">
+    <a class="tile main" href="nippo.html">
+      <div class="icon">📝</div>
+      <div class="label">web日報</div>
+      <div class="desc">名前と一言で報告</div>
+    </a>
+    <a class="tile main" href="../zaiko/">
+      <div class="icon">📦</div>
+      <div class="label">在庫表</div>
+      <div class="desc">確認・入荷・移動・棚卸</div>
+    </a>
+    <a class="tile" href="https://www.messenger.com/" target="_blank" rel="noopener">
+      <div class="icon">💬</div>
+      <div class="label">チャット</div>
+      <div class="desc">Messenger スタッフ連絡</div>
+    </a>
+    <a class="tile" href="https://ruffhouse.bitfan.id/" target="_blank" rel="noopener">
+      <div class="icon">⭐</div>
+      <div class="label">Bitfan</div>
+      <div class="desc">公式サイト</div>
+    </a>
+  </div>
+
+  <div class="cat">SNS・配信</div>
+  <div class="grid">
+    <a class="tile" href="https://www.facebook.com/barruffhouse" target="_blank" rel="noopener">
+      <div class="icon">📘</div>
+      <div class="label">Facebook</div>
+      <div class="desc">高松 Ruffhouse</div>
+    </a>
+    <a class="tile" href="https://www.instagram.com/ruffhouse_takamatsu/" target="_blank" rel="noopener">
+      <div class="icon">📷</div>
+      <div class="label">Instagram</div>
+      <div class="desc">@ruffhouse_takamatsu</div>
+    </a>
+    <a class="tile" href="https://www.threads.com/@ruffhouse_takamatsu" target="_blank" rel="noopener">
+      <div class="icon">🧵</div>
+      <div class="label">Threads</div>
+      <div class="desc">@ruffhouse_takamatsu</div>
+    </a>
+    <a class="tile" href="https://x.com/ruffhouse_1999" target="_blank" rel="noopener">
+      <div class="icon">✖️</div>
+      <div class="label">X</div>
+      <div class="desc">@ruffhouse_1999</div>
+    </a>
+    <a class="tile" href="https://bsky.app/profile/ruffhousegp.bsky.social" target="_blank" rel="noopener">
+      <div class="icon">🦋</div>
+      <div class="label">Bluesky</div>
+      <div class="desc">@ruffhousegp</div>
+    </a>
+    <a class="tile" href="https://www.youtube.com/@RUFFHOUSE" target="_blank" rel="noopener">
+      <div class="icon">▶️</div>
+      <div class="label">YouTube</div>
+      <div class="desc">@RUFFHOUSE</div>
+    </a>
+    <a class="tile" href="https://twitcasting.tv/c:ruffhouse1999" target="_blank" rel="noopener">
+      <div class="icon">📡</div>
+      <div class="label">ツイキャス</div>
+      <div class="desc">@c:ruffhouse1999</div>
+    </a>
+  </div>
+</div>
+<script>
+let pass = localStorage.getItem('zaiko-pass') || '';
+const $ = id => document.getElementById(id);
+function showApp() { $('pass-screen').classList.add('hidden'); $('app').classList.remove('hidden'); }
+function showPass() { $('app').classList.add('hidden'); $('pass-screen').classList.remove('hidden'); }
+$('pass-btn').onclick = () => { pass = $('pass').value.trim(); if (!pass) return; localStorage.setItem('zaiko-pass', pass); showApp(); };
+if (pass) showApp(); else showPass();
+</script>
+</body>
+</html>
