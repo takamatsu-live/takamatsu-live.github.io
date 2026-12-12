@@ -72,9 +72,7 @@ function cleanDesc(t) {
   const dateLine = /^\d{4}年\d{1,2}月\d{1,2}日/;
   const lines = raw.split('\n').map(l => l.trim()).filter(l =>
     keep.test(l.replace(/　/g, ' ')) || dateLine.test(l));
-  if (lines.length) return lines.join('\n');
-  // 情報行の形式でない説明は、そのまま表示する
-  return raw.split('\n').map(l => l.trim()).filter(l => l).join('\n');
+  return lines.join('\n');
 }
 
 function venueOf(desc) {
@@ -93,6 +91,13 @@ function render(events) {
   events.forEach(ev => {
     ev.venue = venueOf((ev.desc || '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&'));
     ev.desc = cleanDesc(ev.desc);
+    // 2026/12/20 Nakamura Hak は異例のため詳細を固定表示
+    if (ev.date === '2026/12/20' && ev.title.indexOf('Nakamura Hak') >= 0) {
+      ev.desc = 'Nakamura Hak「Plugless（Out-store）Live Tour – 異端」\n' +
+        '1st E.P. 「白は夢」をご購入頂いた方は無料で入場できる初の全国ツアー「異端」\n' +
+        'https://shirowayume.jp/\n2026/12/20 (日)\nMusic&Live RUFFHOUSE\nOpen: 17:30 / Start: 18:00';
+      ev.venue = '2F';
+    }
     const key = ev.date + '|' + ev.desc.slice(0, 60);
     if (!seen[key] || (ev.time && !seen[key].time)) seen[key] = ev;
   });
