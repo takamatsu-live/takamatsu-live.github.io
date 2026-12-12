@@ -89,6 +89,7 @@ function render(events) {
   // 同じ公演の終日＋時刻付き重複を1件にまとめる（時刻付きを優先）
   const seen = {};
   events.forEach(ev => {
+    ev.venue = venueOf((ev.desc || '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&'));
     ev.desc = cleanDesc(ev.desc);
     const key = ev.date + '|' + ev.desc.slice(0, 60);
     if (!seen[key] || (ev.time && !seen[key].time)) seen[key] = ev;
@@ -113,7 +114,7 @@ function render(events) {
       const div = document.createElement('div'); div.className = 'ev';
       if (ev.time) { const t = document.createElement('div'); t.className = 'time'; t.textContent = ev.time; div.appendChild(t); }
       const ti = document.createElement('div'); ti.className = 'title'; ti.textContent = ev.title;
-      const venue = venueOf(ev.desc);
+      const venue = ev.venue;
       if (venue) { const b = document.createElement('span'); b.className = 'venue'; b.textContent = venue; ti.appendChild(b); }
       div.appendChild(ti);
       if (ev.desc) { const de = document.createElement('div'); de.className = 'desc'; de.textContent = ev.desc; div.appendChild(de); }
