@@ -77,8 +77,10 @@ function cleanDesc(t) {
 function venueOf(desc) {
   const m = desc.match(/会\s*場\s*[：:]\s*(.+)/);
   const v = m ? m[1] : '';
-  if (/Music Bar|BAR|1F/i.test(v)) return '1F';
-  if (/Music&Live|LIVE|2F/i.test(v)) return '2F';
+  if (/Music&Live/i.test(v)) return '2F';
+  if (/Music Bar/i.test(v)) return '1F';
+  if (/1F/.test(v)) return '1F';
+  if (/2F/.test(v)) return '2F';
   return '';
 }
 
