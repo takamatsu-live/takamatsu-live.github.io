@@ -90,6 +90,7 @@
   <div id="list"></div>
 </div>
 <script>
+const VERSION = '20261214-0441';
 const API = 'https://script.google.com/macros/s/AKfycbwrDqAA-Nj1uDxNuoLSTkjoZqLgF0pboIrKAuWXEf9vBxs-RLeMAMuC8StwU9t3FrNHbA/exec';
 let pass = localStorage.getItem('zaiko-pass') || '';
 const $ = id => document.getElementById(id);
@@ -241,6 +242,14 @@ $('send').onclick = async () => {
 
 $('pass-btn').onclick = () => { pass = $('pass').value.trim(); if (!pass) return; localStorage.setItem('zaiko-pass', pass); showApp(); };
 if (pass) showApp(); else showPass();
+// 新しい版が出ていたら自動で読み直す（ホーム画面アプリのキャッシュ対策）
+fetch('nippo.html?check=' + Date.now(), {cache:'no-store'}).then(r => r.text()).then(t => {
+  const m = t.match(/const VERSION = '([^']+)'/);
+  if (m && m[1] !== VERSION && !sessionStorage.getItem('nippo-reloaded')) {
+    sessionStorage.setItem('nippo-reloaded', '1');
+    location.replace('nippo.html?v=' + Date.now());
+  }
+}).catch(() => {});
 </script>
 </body>
 </html>
