@@ -33,6 +33,10 @@
   .report .meta { font-size:12px; color:#aaa; margin-bottom:5px; }
   .report .meta b { color:#f5f5f5; font-size:14px; }
   .report .text { font-size:15px; line-height:1.65; white-space:pre-wrap; word-break:break-word; }
+  .like { margin-top:10px; display:flex; align-items:center; gap:8px; }
+  .like button { padding:7px 14px; border-radius:999px; border:1px solid #555; background:#222; color:#f5f5f5; font-size:15px; }
+  .like button.on { background:#dfff00; color:#111; border-color:#dfff00; font-weight:700; }
+  .like .who { font-size:12px; color:#aaa; }
   #pass-screen { padding:60px 24px; text-align:center; }
   #pass-screen input { width:100%; padding:14px; font-size:20px; text-align:center; border-radius:12px; border:1px solid #444; background:#222; color:#fff; margin:16px 0; }
   #pass-screen button { width:100%; padding:14px; font-size:17px; font-weight:700; border:none; border-radius:12px; background:#dfff00; color:#111; }
@@ -141,7 +145,31 @@ function render(reports) {
     const b = document.createElement('b'); b.textContent = rp.name;
     meta.appendChild(b); meta.appendChild(document.createTextNode('　' + rp.date));
     const tx = document.createElement('div'); tx.className = 'text'; tx.textContent = rp.text;
-    div.appendChild(meta); div.appendChild(tx); list.appendChild(div);
+    div.appendChild(meta); div.appendChild(tx);
+    const like = document.createElement('div'); like.className = 'like';
+    const btn = document.createElement('button');
+    const who = document.createElement('span'); who.className = 'who';
+    const myName = () => $('name').value === '__other' ? $('name-other').value.trim() : $('name').value;
+    const paint = () => {
+      const likes = rp.likes || [];
+      btn.textContent = '\uD83D\uDC4D ' + (likes.length || '');
+      btn.classList.toggle('on', likes.includes(myName()));
+      who.textContent = likes.join('、');
+    };
+    paint();
+    btn.onclick = async () => {
+      const name = myName();
+      if (!name) { $('status').textContent = '先に名前を選択してください。'; window.scrollTo({top:0, behavior:'smooth'}); return; }
+      btn.disabled = true;
+      try {
+        const r = await fetch(API, { method:'POST', body: JSON.stringify({pass, action:'like', id: rp.id, name}) });
+        const d = await r.json();
+        if (d.likes) { rp.likes = d.likes; paint(); }
+      } catch (e) { $('status').textContent = 'いいねできませんでした。通信を確認してください。'; }
+      btn.disabled = false;
+    };
+    like.appendChild(btn); like.appendChild(who); div.appendChild(like);
+    list.appendChild(div);
   });
 }
 
