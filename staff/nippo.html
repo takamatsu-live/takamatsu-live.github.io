@@ -84,6 +84,7 @@
   </div>
 
   <div class="cat" id="list-title">最近の日報</div>
+  <div style="padding:4px 16px 0;color:#bbb;font-size:13px">👍は、上で名前を選択してから押してください。もう一度押すと取り消せます。</div>
   <div id="list"></div>
 </div>
 <script>
@@ -101,7 +102,12 @@ if (savedName) {
   for (const o of sel.options) if (o.value === savedName || o.text === savedName) { sel.value = o.value || o.text; found = true; }
   if (!found) { sel.value = '__other'; $('name-other').value = savedName; $('name-other').classList.remove('hidden'); }
 }
-$('name').onchange = () => { $('name-other').classList.toggle('hidden', $('name').value !== '__other'); };
+$('name').onchange = () => {
+  $('name-other').classList.toggle('hidden', $('name').value !== '__other');
+  const n = $('name').value === '__other' ? '' : $('name').value;
+  if (n) localStorage.setItem('nippo-name', n);
+  load();
+};
 
 async function api(params) {
   const r = await fetch(API + '?pass=' + encodeURIComponent(pass) + params);
@@ -159,7 +165,7 @@ function render(reports) {
     paint();
     btn.onclick = async () => {
       const name = myName();
-      if (!name) { $('status').textContent = '先に名前を選択してください。'; window.scrollTo({top:0, behavior:'smooth'}); return; }
+      if (!name) { $('status').textContent = '👍を押す前に、上で名前を選択してください。'; window.scrollTo({top:0, behavior:'smooth'}); $('name').focus(); return; }
       btn.disabled = true;
       try {
         const r = await fetch(API, { method:'POST', body: JSON.stringify({pass, action:'like', id: rp.id, name}) });
