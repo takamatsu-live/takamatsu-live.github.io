@@ -54,7 +54,7 @@
     <h1><a href="index.html">‹ RUFFHOUSE</a> <span>web日報</span></h1>
   </header>
   <div class="form">
-    <label for="name">名前</label>
+    <label for="name">名前（日報と👍に使います）</label>
     <select id="name">
       <option value="">選択してください</option>
       <option>黒猫のミヤ</option>
@@ -84,7 +84,7 @@
   </div>
 
   <div class="cat" id="list-title">最近の日報</div>
-  <div style="padding:4px 16px 0;color:#bbb;font-size:13px">👍は、上で名前を選択してから押してください。もう一度押すと取り消せます。</div>
+  <div style="padding:4px 16px 0;color:#bbb;font-size:13px">👍を押すと、誰が押したか名前が表示されます。もう一度押すと取り消せます。</div>
   <div id="list"></div>
 </div>
 <script>
@@ -164,8 +164,12 @@ function render(reports) {
     };
     paint();
     btn.onclick = async () => {
-      const name = myName();
-      if (!name) { $('status').textContent = '👍を押す前に、上で名前を選択してください。'; window.scrollTo({top:0, behavior:'smooth'}); $('name').focus(); return; }
+      let name = myName() || localStorage.getItem('nippo-name') || '';
+      if (!name) {
+        name = (prompt('👍に表示する名前を入力してください（例：今城のぶや）') || '').trim();
+        if (!name) return;
+        localStorage.setItem('nippo-name', name);
+      }
       btn.disabled = true;
       try {
         const r = await fetch(API, { method:'POST', body: JSON.stringify({pass, action:'like', id: rp.id, name}) });
