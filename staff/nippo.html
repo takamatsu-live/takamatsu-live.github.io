@@ -39,6 +39,14 @@
   .like button.on { color:#2d88ff; border-color:#2d88ff; font-weight:700; }
   .like button.on svg { fill:#2d88ff; stroke:#2d88ff; }
   .like .who { font-size:12px; color:#aaa; }
+  .comments { margin-top:10px; border-top:1px solid #333; padding-top:8px; }
+  .comment { font-size:14px; line-height:1.6; margin:4px 0; word-break:break-word; }
+  .comment b { color:#dfff00; font-size:13px; }
+  .comment span { color:#888; font-size:12px; }
+  .cform { display:flex; gap:8px; margin-top:8px; }
+  .cform input { flex:1; min-width:0; padding:10px 12px; border-radius:999px; border:1px solid #444; background:#222; color:#fff; font-size:15px; font-family:inherit; }
+  .cform button { padding:10px 14px; border-radius:999px; border:none; background:#dfff00; color:#111; font-weight:700; font-size:14px; white-space:nowrap; }
+  .cform button:disabled { background:#555; color:#bbb; }
   #pass-screen { padding:60px 24px; text-align:center; }
   #pass-screen input { width:100%; padding:14px; font-size:20px; text-align:center; border-radius:12px; border:1px solid #444; background:#222; color:#fff; margin:16px 0; }
   #pass-screen button { width:100%; padding:14px; font-size:17px; font-weight:700; border:none; border-radius:12px; background:#dfff00; color:#111; }
@@ -56,7 +64,7 @@
     <h1><a href="index.html">‹ RUFFHOUSE</a> <span>web日報</span></h1>
   </header>
   <div class="form">
-    <label for="name">名前（日報と👍に使います）</label>
+    <label for="name">名前（日報・👍・コメントに使います）</label>
     <select id="name">
       <option value="">選択してください</option>
       <option>黒猫のミヤ</option>
@@ -86,11 +94,11 @@
   </div>
 
   <div class="cat" id="list-title">最近の日報</div>
-  <div style="padding:4px 16px 0;color:#bbb;font-size:13px">👍を押すと、誰が押したか名前が表示されます。もう一度押すと取り消せます。</div>
+  <div style="padding:4px 16px 0;color:#bbb;font-size:13px">👍を押すと、誰が押したか名前が表示されます。もう一度押すと取り消せます。コメント欄に一言書いて「コメントする」を押すと、返事を残せます。</div>
   <div id="list"></div>
 </div>
 <script>
-const VERSION = '20261214-0441';
+const VERSION = '20261214-0910';
 const API = 'https://script.google.com/macros/s/AKfycbwrDqAA-Nj1uDxNuoLSTkjoZqLgF0pboIrKAuWXEf9vBxs-RLeMAMuC8StwU9t3FrNHbA/exec';
 let pass = localStorage.getItem('zaiko-pass') || '';
 const $ = id => document.getElementById(id);
@@ -184,6 +192,46 @@ function render(reports) {
       btn.disabled = false;
     };
     like.appendChild(btn); like.appendChild(who); div.appendChild(like);
+    const cwrap = document.createElement('div'); cwrap.className = 'comments';
+    const clist = document.createElement('div');
+    const paintComments = () => {
+      clist.innerHTML = '';
+      (rp.comments || []).forEach(c => {
+        const cd = document.createElement('div'); cd.className = 'comment';
+        const cb = document.createElement('b'); cb.textContent = c.name;
+        const cs = document.createElement('span'); cs.textContent = ' ' + (c.date || '');
+        cd.appendChild(cb); cd.appendChild(cs);
+        cd.appendChild(document.createElement('br'));
+        cd.appendChild(document.createTextNode(c.text));
+        clist.appendChild(cd);
+      });
+    };
+    paintComments();
+    const cform = document.createElement('div'); cform.className = 'cform';
+    const cinput = document.createElement('input');
+    cinput.type = 'text'; cinput.placeholder = 'コメントを書く';
+    const cbtn = document.createElement('button'); cbtn.textContent = 'コメントする';
+    cbtn.onclick = async () => {
+      const text = cinput.value.trim();
+      if (!text) { cinput.focus(); return; }
+      let name = myName() || localStorage.getItem('nippo-name') || '';
+      if (!name) {
+        name = (prompt('コメントに表示する名前を入力してください（例：今城のぶや）') || '').trim();
+        if (!name) return;
+        localStorage.setItem('nippo-name', name);
+      }
+      cbtn.disabled = true;
+      try {
+        const r = await fetch(API, { method:'POST', body: JSON.stringify({pass, action:'comment', id: rp.id, name, text}) });
+        const d = await r.json();
+        if (d.comments) { rp.comments = d.comments; paintComments(); cinput.value = ''; }
+        else $('status').textContent = 'コメントできませんでした。少し待ってもう一度お試しください。';
+      } catch (e) { $('status').textContent = 'コメントできませんでした。通信を確認してください。'; }
+      cbtn.disabled = false;
+    };
+    cform.appendChild(cinput); cform.appendChild(cbtn);
+    cwrap.appendChild(clist); cwrap.appendChild(cform);
+    div.appendChild(cwrap);
     list.appendChild(div);
   });
 }
