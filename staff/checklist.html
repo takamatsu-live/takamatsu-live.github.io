@@ -53,26 +53,18 @@
   <button id="reset">このリストのチェックを全部外す</button>
 </div>
 <script>
-const LISTS = [
-  { id:'open', name:'開店準備', items:[
-    '暗証番号を入力し、チェックボタンを押す','店内照明をON','クーラーを確認','客席側の照明を確認',
-    'トイレの照明をON','DJブース前の照明を確認','カウンター側の照明・設備を確認','空気清浄機をON',
-    'アロマウォーターを確認','PCをON','iTunesを起動','DJミキサーをON','Victor（コンポ）をON',
-    '「Audio in」の表示を確認','iPadを起動','Funfoを確認','TVをON',
-    'ホットドリンク用のお湯を準備','ブラックボードを入口前に設置'
-  ], note:'すべての項目を確認したら営業スタートです。音響は DJミキサー → Victor（コンポ） → DJミキサーの縦フェーダーを上げる の順番厳守。' },
-  { id:'live', name:'ライブ前', items:[
-    'ドリンク類を補充','新しい商品は奥へ','賞味期限を確認','ビール・ノンアルコールを確認',
-    'ジュース類を確認','ミネラルウォーターを確認','カップ類を確認','ホット用カップを確認',
-    'コーヒー・お茶類を確認','レモン・ライムを確認','ストローを確認','ポップコーンを確認',
-    '在庫不足があればホワイトボードへ記入'
-  ], note:'帰る前に「補充まで」がスタッフの仕事です。次のスタッフが困らない状態にしてから退店してください。' },
-  { id:'close', name:'閉店', items:[
-    'ドリンク類を整理','補充が残っていれば補充','ポットのお湯を捨てる','TVを消す',
-    'iPadのアプリを終了','iPadの画面を消す','音量を0にする','Victor（コンポ）をOFF','DJミキサーをOFF',
-    'iTunesを終了','PCの電源OFF','クーラーを消す','照明を消す','鍵を閉める'
-  ], note:'音響は Victor（コンポ） → DJミキサー の順でOFF。最後に「電気・クーラー・PC・音響・鍵」をもう一度確認してから退店してください。' }
-];
+const API = 'https://script.google.com/macros/s/AKfycbwrDqAA-Nj1uDxNuoLSTkjoZqLgF0pboIrKAuWXEf9vBxs-RLeMAMuC8StwU9t3FrNHbA/exec';
+let LISTS = [];
+async function loadLists() {
+  try {
+    const r = await fetch(API + '?pass=' + encodeURIComponent(pass) + '&mode=checklist');
+    const d = await r.json();
+    if (d.error || !d.checklist) { localStorage.removeItem('zaiko-pass'); showPass(); return; }
+    LISTS = d.checklist;
+    current = LISTS[0];
+    renderTabs(); renderList();
+  } catch (e) { $('count').textContent = '読み込めませんでした。通信を確認してください。'; }
+}
 
 let pass = localStorage.getItem('zaiko-pass') || '';
 const $ = id => document.getElementById(id);
@@ -80,7 +72,7 @@ const today = new Date();
 const dateKey = today.getFullYear() + '-' + (today.getMonth()+1) + '-' + today.getDate();
 $('date').textContent = today.getFullYear() + '年' + (today.getMonth()+1) + '月' + today.getDate() + '日（日付が変わるとチェックは自動でリセットされます）';
 
-let current = LISTS[0];
+let current = null;
 function stateKey() { return 'checklist-' + dateKey + '-' + current.id; }
 function loadState() { try { return JSON.parse(localStorage.getItem(stateKey()) || '[]'); } catch(e) { return []; } }
 function saveState(s) { localStorage.setItem(stateKey(), JSON.stringify(s)); }
@@ -116,9 +108,9 @@ function renderList() {
   $('note').appendChild(n);
 }
 
-$('reset').onclick = () => { if (confirm(current.name + 'のチェックを全部外しますか？')) { saveState([]); renderList(); } };
+$('reset').onclick = () => { if (!current) return; if (confirm(current.name + 'のチェックを全部外しますか？')) { saveState([]); renderList(); } };
 
-function showApp() { $('pass-screen').classList.add('hidden'); $('app').classList.remove('hidden'); renderTabs(); renderList(); }
+function showApp() { $('pass-screen').classList.add('hidden'); $('app').classList.remove('hidden'); loadLists(); }
 function showPass() { $('app').classList.add('hidden'); $('pass-screen').classList.remove('hidden'); }
 $('pass-btn').onclick = () => { pass = $('pass').value.trim(); if (!pass) return; localStorage.setItem('zaiko-pass', pass); showApp(); };
 if (pass) showApp(); else showPass();
