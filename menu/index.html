@@ -29,10 +29,14 @@
   .how { color: #bbb; font-size: 13px; padding: 2px 0 8px; }
   .names { font-size: 16px; line-height: 2; }
   footer { text-align: center; color: #888; font-size: 12px; margin-top: 40px; line-height: 1.8; }
+  .lang { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 16px; }
+  .lang button { background: #222; color: #bbb; border: 1px solid #444; border-radius: 999px; padding: 8px 16px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .lang button.active { background: #DFFF00; color: #111; border-color: #DFFF00; }
 </style>
 </head>
 <body>
 <div class="wrap">
+  <div class="lang"><button id="btn-ja" type="button">日本語</button><button id="btn-en" type="button">English</button></div>
   <h1>Music Bar<br><span class="yellow">RUFFHOUSE</span></h1>
   <p class="sub">香川県高松市常磐町1-7-3 BSCビル1F</p>
 
@@ -136,5 +140,79 @@
 
   <footer>Music Bar RUFFHOUSE<br>ライブイベント日のみ営業</footer>
 </div>
+
+<script>
+const EN = {
+"香川県高松市常磐町1-7-3 BSCビル1F":"BSC Bldg. 1F, 1-7-3 Tokiwacho, Takamatsu, Kagawa",
+"メニュー":"Menu",
+"Googleクチコミ":"Google Reviews",
+"Bitfan（スケジュール）":"Bitfan (Schedule)",
+"カバーチャージ お一人様 ¥300":"Cover charge ¥300 per person",
+"表示価格はすべて税込です。ジャンルをタップすると開きます。":"All prices include tax. Tap a category to open it.",
+"ビール":"Beer",
+"ハートランド（瓶）":"Heartland (bottle)",
+"コロナビール（瓶）":"Corona (bottle)",
+"ギネスビール（瓶）":"Guinness (bottle)",
+"ウイスキー":"Whisky",
+"ロック／水割り／ソーダ割り":"On the rocks / with water / with soda",
+"フォアローゼス":"Four Roses",
+"アーリータイムズ":"Early Times",
+"オールドクロウ":"Old Crow",
+"エヴァン ウイリアムズ":"Evan Williams",
+"ベンチマーク":"Benchmark",
+"I.W.ハーパー":"I.W. Harper",
+"メーカーズマーク":"Maker's Mark",
+"ジムビーム デビルズカット":"Jim Beam Devil's Cut",
+"ワイルドターキー":"Wild Turkey",
+"エズラブルックス":"Ezra Brooks",
+"バッファロートレース":"Buffalo Trace",
+"カナディアンクラブ":"Canadian Club",
+"ジャックダニエルズ":"Jack Daniel's",
+"バスカー":"Busker",
+"デュワーズ":"Dewar's",
+"タラモアデュー":"Tullamore D.E.W.",
+"ジャパニーズウイスキー":"Japanese Whisky",
+"トリス":"Torys",
+"鳥取バーボンバレル":"Tottori Bourbon Barrel",
+"蜂角（はちくま）":"Hachikuma",
+"甲州韮崎（にらさき）":"Koshu Nirasaki",
+"知多":"Chita",
+"焼酎・梅酒・ゆず酒":"Shochu, Plum & Yuzu Wine",
+"麦焼酎 村正":"Barley shochu \"Muramasa\"",
+"芋焼酎 虎徹":"Sweet potato shochu \"Kotetsu\"",
+"栗焼酎 ダバダ火振":"Chestnut shochu \"Dabada Hibri\"",
+"泡盛 赤の松藤":"Awamori \"Aka no Matsufuji\" (Okinawan spirit)",
+"梅乃宿 あらごし梅酒":"Plum wine (Umenoyado Aragoshi)",
+"梅乃宿 ゆず酒":"Yuzu wine (Umenoyado)",
+"ワイン":"Wine",
+"ハウスワイン 赤・白":"House wine (red / white)",
+"カクテル":"Cocktails",
+"全品 ¥850":"All ¥850",
+"ジントニック／ジンバック／ジンリッキー／モスコミュール／スクリュードライバー／ブルドッグ／テキーラサンライズ／テキーラコーク／カシスソーダ／カシスオレンジ／カシスグレープフルーツ／カシスミルク／カシスウーロン／ラムコーク／ソルクバーノ／ファジーネーブル／ピーチウーロン／マリブ ピニャコラーダ／マリブコーク／カルーアミルク／カルーアアイスコーヒー／ライチスプモーニ／パッソアオレンジ／パッソアグレープフルーツ／パッソアパイナップル／カンパリソーダ／カンパリオレンジ／カンパリグレープフルーツ／スプモーニ":"Gin & Tonic / Gin Buck / Gin Rickey / Moscow Mule / Screwdriver / Bulldog / Tequila Sunrise / Tequila Coke / Cassis Soda / Cassis Orange / Cassis Grapefruit / Cassis Milk / Cassis Oolong / Rum & Coke / Sol Cubano / Fuzzy Navel / Peach Oolong / Malibu Piña Colada / Malibu Coke / Kahlúa Milk / Kahlúa Iced Coffee / Lychee Spumoni / Passoã Orange / Passoã Grapefruit / Passoã Pineapple / Campari Soda / Campari Orange / Campari Grapefruit / Spumoni",
+"ソフトドリンク":"Soft Drinks",
+"各 ¥600":"¥600 each",
+"ウーロン茶（ICE/HOT）／コーヒー（ICE/HOT）／ミルク（ICE/HOT）／カルピス（ICE/HOT）／カルピスソーダ／コーラ／ジンジャエール（辛口）／オレンジジュース／グレープフルーツジュース／懐かしいミックスジュース／ノンアルコールビール":"Oolong tea (iced/hot) / Coffee (iced/hot) / Milk (iced/hot) / Calpis (iced/hot) / Calpis Soda / Cola / Ginger ale (dry) / Orange juice / Grapefruit juice / Mixed juice / Non-alcoholic beer",
+"フード":"Food",
+"ハニーローストピーナッツ":"Honey-roasted peanuts",
+"枝豆ペペロンチーノ":"Edamame peperoncino",
+"バターポップコーン（2人前）":"Butter popcorn (serves 2)",
+"フライドポテト":"French fries",
+"厚切りベーコンのジェノベーゼペンネ":"Penne genovese with thick-cut bacon",
+"大人のプッタネスカ風ペンネ":"Penne puttanesca",
+"アンチョビ＆ケイパーのクリスピーピザ":"Crispy pizza with anchovies & capers",
+"ライブイベント日のみ営業":"Open on live event days only"
+};
+const nodes=[];
+(function walk(n){ for(const c of n.childNodes){ if(c.nodeType===3){ const t=c.textContent.trim(); if(EN[t]) nodes.push([c,c.textContent,EN[t]]); } else if(c.nodeType===1 && c.tagName!=="SCRIPT" && !c.classList.contains("lang")) walk(c); } })(document.body);
+function setLang(lang){
+  for(const [node,ja,en] of nodes) node.textContent = lang==="en" ? en : ja;
+  document.documentElement.lang = lang;
+  document.getElementById("btn-ja").classList.toggle("active", lang==="ja");
+  document.getElementById("btn-en").classList.toggle("active", lang==="en");
+}
+document.getElementById("btn-ja").addEventListener("click",()=>setLang("ja"));
+document.getElementById("btn-en").addEventListener("click",()=>setLang("en"));
+setLang((navigator.language||"").toLowerCase().startsWith("en") ? "en" : "ja");
+</script>
 </body>
 </html>
