@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Music Bar RUFFHOUSE</title>
+<meta name="description" content="Music Bar RUFFHOUSE のメニューとリンク集">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #111; color: #f5f5f5; font-family: -apple-system, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif; padding: 24px 16px 48px; }
+  .wrap { max-width: 560px; margin: 0 auto; }
+  h1 { font-size: 28px; line-height: 1.3; text-align: center; letter-spacing: .02em; }
+  h1 .yellow { color: #DFFF00; }
+  .sub { text-align: center; color: #bbb; font-size: 14px; margin: 8px 0 28px; }
+  .btn { display: block; width: 100%; padding: 18px; margin-bottom: 14px; border-radius: 14px; background: #DFFF00; color: #111; font-size: 19px; font-weight: 700; text-align: center; text-decoration: none; border: none; cursor: pointer; }
+  .btn.sub-btn { background: #222; color: #f5f5f5; border: 1px solid #444; font-weight: 600; }
+  .btn:active { opacity: .85; }
+  h2 { font-size: 20px; margin: 36px 0 6px; color: #DFFF00; }
+  .note { color: #bbb; font-size: 13px; margin-bottom: 16px; line-height: 1.6; }
+  details { background: #1c1c1c; border: 1px solid #333; border-radius: 14px; margin-bottom: 12px; overflow: hidden; }
+  summary { padding: 18px; font-size: 18px; font-weight: 700; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "＋"; color: #DFFF00; font-size: 20px; }
+  details[open] summary::after { content: "－"; }
+  summary .price-head { color: #DFFF00; font-size: 15px; font-weight: 600; margin-left: 8px; }
+  .items { padding: 4px 18px 18px; }
+  .item { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; border-top: 1px solid #2c2c2c; font-size: 16px; line-height: 1.5; }
+  .item .p { color: #DFFF00; white-space: nowrap; font-weight: 600; }
+  .how { color: #bbb; font-size: 13px; padding: 2px 0 8px; }
+  .names { font-size: 16px; line-height: 2; }
+  footer { text-align: center; color: #888; font-size: 12px; margin-top: 40px; line-height: 1.8; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Music Bar<br><span class="yellow">RUFFHOUSE</span></h1>
+  <p class="sub">香川県高松市常磐町1-7-3 BSCビル1F</p>
+
+  <a class="btn" href="#menu">メニュー</a>
+  <a class="btn sub-btn" href="https://g.page/r/CdT2ILbRkz41EBM/review" target="_blank" rel="noopener">Googleクチコミ</a>
+  <a class="btn sub-btn" href="https://ruffhouse.bitfan.id/" target="_blank" rel="noopener">Bitfan（スケジュール）</a>
+  <a class="btn sub-btn" href="https://www.instagram.com/ruffhouse_takamatsu/" target="_blank" rel="noopener">Instagram</a>
+
+  <h2 id="menu">BAR MENU</h2>
+  <p class="note">カバーチャージ お一人様 ¥300<br>表示価格はすべて税込です。ジャンルをタップすると開きます。</p>
+
+  <details>
+    <summary>ビール</summary>
+    <div class="items">
+      <div class="item"><span>ハートランド（瓶）</span><span class="p">¥700</span></div>
+      <div class="item"><span>コロナビール（瓶）</span><span class="p">¥800</span></div>
+      <div class="item"><span>ギネスビール（瓶）</span><span class="p">¥1,000</span></div>
+    </div>
+  </details>
+
+  <details>
+    <summary>ウイスキー</summary>
+    <div class="items">
+      <p class="how">ロック／水割り／ソーダ割り</p>
+      <div class="item"><span>フォアローゼス</span><span class="p">¥650</span></div>
+      <div class="item"><span>アーリータイムズ</span><span class="p">¥650</span></div>
+      <div class="item"><span>オールドクロウ</span><span class="p">¥650</span></div>
+      <div class="item"><span>エヴァン ウイリアムズ</span><span class="p">¥650</span></div>
+      <div class="item"><span>ベンチマーク</span><span class="p">¥650</span></div>
+      <div class="item"><span>I.W.ハーパー</span><span class="p">¥650</span></div>
+      <div class="item"><span>メーカーズマーク</span><span class="p">¥750</span></div>
+      <div class="item"><span>ジムビーム デビルズカット</span><span class="p">¥750</span></div>
+      <div class="item"><span>ワイルドターキー</span><span class="p">¥850</span></div>
+      <div class="item"><span>エズラブルックス</span><span class="p">¥850</span></div>
+      <div class="item"><span>バッファロートレース</span><span class="p">¥950</span></div>
+      <div class="item"><span>カナディアンクラブ</span><span class="p">¥650</span></div>
+      <div class="item"><span>ジャックダニエルズ</span><span class="p">¥750</span></div>
+      <div class="item"><span>バスカー</span><span class="p">¥650</span></div>
+      <div class="item"><span>デュワーズ</span><span class="p">¥650</span></div>
+      <div class="item"><span>タラモアデュー</span><span class="p">¥650</span></div>
+    </div>
+  </details>
+
+  <details>
+    <summary>ジャパニーズウイスキー</summary>
+    <div class="items">
+      <div class="item"><span>トリス</span><span class="p">¥600</span></div>
+      <div class="item"><span>鳥取バーボンバレル</span><span class="p">¥650</span></div>
+      <div class="item"><span>蜂角（はちくま）</span><span class="p">¥650</span></div>
+      <div class="item"><span>甲州韮崎（にらさき）</span><span class="p">¥650</span></div>
+      <div class="item"><span>知多</span><span class="p">¥950</span></div>
+    </div>
+  </details>
+
+  <details>
+    <summary>焼酎・梅酒・ゆず酒</summary>
+    <div class="items">
+      <p class="how">ロック／水割り／ソーダ割り</p>
+      <div class="item"><span>麦焼酎 村正</span><span class="p">¥600</span></div>
+      <div class="item"><span>芋焼酎 虎徹</span><span class="p">¥600</span></div>
+      <div class="item"><span>栗焼酎 ダバダ火振</span><span class="p">¥600</span></div>
+      <div class="item"><span>泡盛 赤の松藤</span><span class="p">¥600</span></div>
+      <div class="item"><span>梅乃宿 あらごし梅酒</span><span class="p">¥600</span></div>
+      <div class="item"><span>梅乃宿 ゆず酒</span><span class="p">¥600</span></div>
+    </div>
+  </details>
+
+  <details>
+    <summary>ワイン</summary>
+    <div class="items">
+      <div class="item"><span>ハウスワイン 赤・白</span><span class="p">¥600</span></div>
+    </div>
+  </details>
+
+  <details>
+    <summary>カクテル<span class="price-head">全品 ¥850</span></summary>
+    <div class="items">
+      <p class="names">ジントニック／ジンバック／ジンリッキー／モスコミュール／スクリュードライバー／ブルドッグ／テキーラサンライズ／テキーラコーク／カシスソーダ／カシスオレンジ／カシスグレープフルーツ／カシスミルク／カシスウーロン／ラムコーク／ソルクバーノ／ファジーネーブル／ピーチウーロン／マリブ ピニャコラーダ／マリブコーク／カルーアミルク／カルーアアイスコーヒー／ライチスプモーニ／パッソアオレンジ／パッソアグレープフルーツ／パッソアパイナップル／カンパリソーダ／カンパリオレンジ／カンパリグレープフルーツ／スプモーニ</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>ソフトドリンク<span class="price-head">各 ¥600</span></summary>
+    <div class="items">
+      <p class="names">ウーロン茶（ICE/HOT）／コーヒー（ICE/HOT）／ミルク（ICE/HOT）／カルピス（ICE/HOT）／カルピスソーダ／コーラ／ジンジャエール（辛口）／オレンジジュース／グレープフルーツジュース／懐かしいミックスジュース／ノンアルコールビール</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>フード</summary>
+    <div class="items">
+      <div class="item"><span>ハニーローストピーナッツ</span><span class="p">¥400</span></div>
+      <div class="item"><span>枝豆ペペロンチーノ</span><span class="p">¥500</span></div>
+      <div class="item"><span>バターポップコーン（2人前）</span><span class="p">¥500</span></div>
+      <div class="item"><span>フライドポテト</span><span class="p">¥500</span></div>
+      <div class="item"><span>厚切りベーコンのジェノベーゼペンネ</span><span class="p">¥900</span></div>
+      <div class="item"><span>大人のプッタネスカ風ペンネ</span><span class="p">¥900</span></div>
+      <div class="item"><span>アンチョビ＆ケイパーのクリスピーピザ</span><span class="p">¥800</span></div>
+    </div>
+  </details>
+
+  <footer>Music Bar RUFFHOUSE<br>ライブイベント日のみ営業</footer>
+</div>
+</body>
+</html>
