@@ -40,11 +40,12 @@
   <h1>Music Bar<br><span class="yellow">RUFFHOUSE</span></h1>
   <p class="sub">香川県高松市常磐町1-7-3 BSCビル1F</p>
 
-  <a class="btn" href="#menu">メニュー</a>
+  <button class="btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="menu-section">メニュー</button>
   <a class="btn sub-btn" href="https://g.page/r/CdT2ILbRkz41EBM/review" target="_blank" rel="noopener">Googleクチコミ</a>
   <a class="btn sub-btn" href="https://ruffhouse.bitfan.id/" target="_blank" rel="noopener">Bitfan（スケジュール）</a>
   <a class="btn sub-btn" href="https://www.instagram.com/ruffhouse_takamatsu/" target="_blank" rel="noopener">Instagram</a>
 
+  <section id="menu-section" hidden>
   <h2 id="menu">BAR MENU</h2>
   <p class="note">カバーチャージ お一人様 ¥300<br>表示価格はすべて税込です。ジャンルをタップすると開きます。</p>
 
@@ -138,6 +139,8 @@
     </div>
   </details>
 
+  </section>
+
   <footer>Music Bar RUFFHOUSE<br>ライブイベント日のみ営業</footer>
 </div>
 
@@ -213,6 +216,15 @@ function setLang(lang){
 document.getElementById("btn-ja").addEventListener("click",()=>setLang("ja"));
 document.getElementById("btn-en").addEventListener("click",()=>setLang("en"));
 setLang((navigator.language||"").toLowerCase().startsWith("en") ? "en" : "ja");
+// メニューボタン：最初は隠し、タップで表示／もう一度で閉じる
+const menuBtn = document.getElementById("menu-btn");
+const menuSection = document.getElementById("menu-section");
+menuBtn.addEventListener("click", () => {
+  const willOpen = menuSection.hidden;
+  menuSection.hidden = !willOpen;
+  menuBtn.setAttribute("aria-expanded", String(willOpen));
+  if (willOpen) menuSection.scrollIntoView({behavior:"smooth", block:"start"});
+});
 // アコーディオン排他開閉：別のジャンルを開くと前のが閉じる
 const genreDetails = document.querySelectorAll("details");
 genreDetails.forEach(d => {
