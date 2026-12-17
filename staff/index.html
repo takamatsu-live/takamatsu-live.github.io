@@ -7,6 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="RUFFHOUSE">
 <meta name="theme-color" content="#111111">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { margin:0; font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; background:#111; color:#f5f5f5; }
@@ -72,6 +74,11 @@
       <div class="label">スタッフマニュアル</div>
       <div class="desc">業務の手順・決め事</div>
     </a>
+    <a class="tile" href="#" id="notify-tile">
+      <div class="icon">🔔</div>
+      <div class="label">通知を受け取る</div>
+      <div class="desc" id="notify-desc">日報・コメントをお知らせ</div>
+    </a>
     <a class="tile" href="https://www.messenger.com/t/962383533579566" target="_blank" rel="noopener">
       <div class="icon">💬</div>
       <div class="label">チャット</div>
@@ -125,6 +132,65 @@ function showApp() { $('pass-screen').classList.add('hidden'); $('app').classLis
 function showPass() { $('app').classList.add('hidden'); $('pass-screen').classList.remove('hidden'); }
 $('pass-btn').onclick = () => { pass = $('pass').value.trim(); if (!pass) return; localStorage.setItem('zaiko-pass', pass); showApp(); };
 if (pass) showApp(); else showPass();
+const API = 'https://script.google.com/macros/s/AKfycbwrDqAA-Nj1uDxNuoLSTkjoZqLgF0pboIrKAuWXEf9vBxs-RLeMAMuC8StwU9t3FrNHbA/exec';
+const VAPID_PUBLIC = 'BJB7E-Eul7KVFHn4uSi7Dy8OdVxU4dHIu5OKd5wPpVdKLcXpyCciOTP6w_ICPNBHiXEmlc5gVJ38chn-Jbdb3pQ';
+function urlB64ToUint8(b64) {
+  const pad = '='.repeat((4 - b64.length % 4) % 4);
+  const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(raw, c => c.charCodeAt(0));
+}
+async function notifyState() {
+  const desc = $('notify-desc');
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+    desc.textContent = 'ホーム画面のアイコンから開いてください';
+    return;
+  }
+  if (Notification.permission === 'denied') {
+    desc.textContent = '通知がブロックされています';
+    return;
+  }
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.getSubscription();
+  desc.textContent = sub ? '通知はオンです' : '日報・コメントをお知らせ';
+}
+$('notify-tile').onclick = async e => {
+  e.preventDefault();
+  const desc = $('notify-desc');
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+    alert('この画面では通知を登録できません。ホーム画面に追加したアイコンから開いて、もう一度押してください。');
+    return;
+  }
+  let name = localStorage.getItem('nippo-name') || '';
+  if (!name) {
+    name = (prompt('お名前を入力してください') || '').trim();
+    if (!name) return;
+    localStorage.setItem('nippo-name', name);
+  }
+  desc.textContent = '登録中…';
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { desc.textContent = '通知が許可されませんでした'; return; }
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlB64ToUint8(VAPID_PUBLIC),
+      });
+    }
+    const r = await fetch(API, { method: 'POST', body: JSON.stringify({
+      pass, action: 'subscribe', name, subscription: sub.toJSON(),
+    }) });
+    const d = await r.json();
+    desc.textContent = d.ok ? '通知はオンです' : '登録に失敗しました。もう一度押してください';
+  } catch (err) {
+    desc.textContent = '登録に失敗しました。もう一度押してください';
+  }
+};
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(notifyState).catch(() => {});
+}
+
 </script>
 </body>
 </html>
