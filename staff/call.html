@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RUFFHOUSE スタッフ呼び出し</title>
+<meta name="theme-color" content="#111111">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;
+         background:#111; color:#f5f5f5; }
+  header { padding:18px 16px 12px; border-bottom:3px solid #dfff00; }
+  h1 { margin:0; font-size:22px; letter-spacing:.05em; }
+  h1 span { color:#dfff00; }
+  main { padding:28px 20px; text-align:center; }
+  .lead { font-size:20px; line-height:1.7; margin:0 0 8px; }
+  .en { color:#bbb; font-size:14px; line-height:1.6; margin:0 0 24px; }
+  .return { font-size:17px; margin:0 0 28px; }
+  .return b { color:#dfff00; font-size:24px; }
+  button.call { width:100%; max-width:420px; padding:26px 16px; font-size:26px;
+    font-weight:800; border:none; border-radius:18px; background:#dfff00; color:#111; }
+  button.call:active { transform:scale(.98); }
+  button.call:disabled { background:#555; color:#ccc; }
+  .status { font-size:24px; font-weight:800; line-height:1.6; margin:12px 0; }
+  .status.acked { color:#dfff00; font-size:30px; }
+  .note { color:#bbb; font-size:15px; line-height:1.7; margin:16px 0 0; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<header><h1>Music Bar <span>RUFFHOUSE</span></h1></header>
+<main>
+  <div id="view-loading">
+    <p class="lead">確認しています…</p>
+  </div>
+
+  <div id="view-inactive" class="hidden">
+    <p class="lead">ただいまスタッフ呼び出しは<br>受け付けていません。</p>
+    <p class="en">Staff call is not available right now.<br>
+      Please check the return time on the sign.</p>
+    <p class="note">戻り予定時刻は、入口の貼り紙をご確認ください。</p>
+  </div>
+
+  <div id="view-active" class="hidden">
+    <p class="lead">スタッフはただいま<br>スタジオ清掃中です。</p>
+    <p class="en">Our staff is cleaning upstairs.<br>
+      Tap the button and we will come right back.</p>
+    <p class="return">戻り予定 <b id="return-time"></b></p>
+    <button class="call" id="call-btn">スタッフを呼ぶ</button>
+    <p class="note">ボタンを押すと、スタッフのスマホに通知が届きます。<br>
+      お名前や電話番号の入力は不要です。</p>
+  </div>
+
+  <div id="view-waiting" class="hidden">
+    <p class="status">スタッフに知らせました。</p>
+    <p class="en">We have notified our staff.<br>Please keep this screen open.</p>
+    <p class="note">この画面を開いたまま、少しお待ちください。<br>
+      スタッフが応答すると、表示が変わります。</p>
+    <p class="note hidden" id="waiting-long">
+      まだ応答がありません。戻り予定は <b id="waiting-return"></b> です。<br>
+      もうしばらくお待ちください。</p>
+  </div>
+
+  <div id="view-acked" class="hidden">
+    <p class="status acked">スタッフが<br>向かっています。</p>
+    <p class="en">Our staff is on the way.<br>Thank you for waiting.</p>
+    <p class="note">そのままお待ちください。すぐにBARへ戻ります。</p>
+  </div>
+
+  <div id="view-error" class="hidden">
+    <p class="lead">うまく送信できませんでした。</p>
+    <p class="en">Something went wrong. Please try again.</p>
+    <button class="call" id="retry-btn">もう一度試す</button>
+    <p class="note">戻り予定時刻は、入口の貼り紙をご確認ください。</p>
+  </div>
+</main>
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbwrDqAA-Nj1uDxNuoLSTkjoZqLgF0pboIrKAuWXEf9vBxs-RLeMAMuC8StwU9t3FrNHbA/exec';
+const $ = id => document.getElementById(id);
+let callId = '';
+let pollTimer = null;
+let calledAt = 0;
+
+function show(name) {
+  ['loading','inactive','active','waiting','acked','error'].forEach(v => {
+    $('view-' + v).classList.toggle('hidden', v !== name);
+  });
+}
+
+async function loadState() {
+  show('loading');
+  try {
+    const r = await fetch(API + '?mode=callstate');
+    const d = await r.json();
+    if (d.ok && d.active) {
+      $('return-time').textContent = d.returnTime;
+      show('active');
+    } else {
+      show('inactive');
+    }
+  } catch (e) {
+    show('error');
+  }
+}
+
+async function pollStatus() {
+  if (!callId) return;
+  if (Date.now() - calledAt > 3 * 60 * 1000) {
+    $('waiting-long').classList.remove('hidden');
+  }
+  try {
+    const r = await fetch(API + '?mode=callstatus&id=' + encodeURIComponent(callId));
+    const d = await r.json();
+    if (!d.ok) return;
+    if (d.status === 'acked') {
+      clearInterval(pollTimer);
+      show('acked');
+    } else if (d.status === 'expired') {
+      clearInterval(pollTimer);
+      show('inactive');
+    }
+  } catch (e) { /* 次回ポーリングで再試行 */ }
+}
+
+$('call-btn').onclick = async () => {
+  const btn = $('call-btn');
+  btn.disabled = true;
+  btn.textContent = '送信しています…';
+  try {
+    const r = await fetch(API, { method: 'POST',
+      body: JSON.stringify({ action: 'call' }) });
+    const d = await r.json();
+    if (!d.ok) {
+      if (d.error === 'inactive') { show('inactive'); return; }
+      throw new Error(d.error || 'call failed');
+    }
+    callId = d.id;
+    calledAt = Date.now();
+    $('waiting-return').textContent = d.returnTime || '';
+    if (d.status === 'acked') { show('acked'); return; }
+    show('waiting');
+    pollTimer = setInterval(pollStatus, 5000);
+  } catch (e) {
+    btn.disabled = false;
+    btn.textContent = 'スタッフを呼ぶ';
+    show('error');
+  }
+};
+$('retry-btn').onclick = loadState;
+loadState();
+</script>
+</body>
+</html>
