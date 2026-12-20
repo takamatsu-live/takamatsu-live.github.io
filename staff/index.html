@@ -99,6 +99,9 @@
   </div>
   <div id="call-panel" class="hidden">
     <div class="state" id="call-state">確認しています…</div>
+    <div style="color:#bbb;font-size:13px;line-height:1.6;margin-bottom:12px">
+      呼び出し通知は、ONした本人のスマホにだけ届きます。
+      「通知を受け取る」を押したスマホで設定してください。</div>
     <div class="btns">
       <button data-min="10">10分</button>
       <button data-min="15">15分</button>
@@ -214,8 +217,15 @@ function renderCallState(d) {
   const state = $('call-state');
   if (d && d.ok && d.active) {
     desc.textContent = '外出中 ' + d.returnTime + 'まで';
-    state.textContent = '外出中モード ON（' + d.returnTime + 'まで）'
-      + (d.by ? '／' + d.by : '');
+    let text = '外出中モード ON（' + d.returnTime + 'まで）';
+    if (d.by) text += '／通知先：' + d.by + 'さん';
+    if (d.receiverCount === 0) {
+      text += '。ただし、この名前の通知登録が見つかりません。'
+        + '「通知を受け取る」を押したスマホで、同じ名前で設定し直してください。';
+    } else if (d.receiverCount > 0) {
+      text += '（通知登録を確認済み）';
+    }
+    state.textContent = text;
   } else {
     desc.textContent = 'BARを離れる時にON';
     state.textContent = '外出中モード OFF。BARを離れる時間を押してください。';
@@ -223,7 +233,10 @@ function renderCallState(d) {
 }
 async function refreshCallState() {
   try {
-    const r = await fetch(API + '?mode=callstate');
+    const url = pass
+      ? API + '?mode=callinfo&pass=' + encodeURIComponent(pass)
+      : API + '?mode=callstate';
+    const r = await fetch(url);
     renderCallState(await r.json());
   } catch (e) { /* 表示はそのまま */ }
 }
@@ -237,8 +250,12 @@ document.querySelectorAll('#call-panel button').forEach(btn => {
     const minutes = Number(btn.dataset.min);
     let name = localStorage.getItem('nippo-name') || '';
     if (minutes > 0 && !name) {
-      name = (prompt('お名前を入力してください') || '').trim();
+      name = (prompt('お名前を入力してください（通知先になります）') || '').trim();
       if (name) localStorage.setItem('nippo-name', name);
+    }
+    if (minutes > 0 && !name) {
+      alert('名前が必要です。通知はONした本人にだけ届くためです。');
+      return;
     }
     $('call-state').textContent = '設定しています…';
     try {
