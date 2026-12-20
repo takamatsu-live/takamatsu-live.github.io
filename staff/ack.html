@@ -20,6 +20,10 @@
   button.ack:active { transform:scale(.98); }
   button.ack:disabled { background:#555; color:#ccc; }
   .done { color:#dfff00; font-size:28px; font-weight:800; line-height:1.6; }
+  a.back { display:block; width:100%; max-width:420px; margin:36px auto 0;
+    padding:20px 16px; font-size:20px; font-weight:800; text-align:center;
+    text-decoration:none; border-radius:16px; background:#dfff00; color:#111; }
+  a.back:active { transform:scale(.98); }
   .hidden { display:none; }
 </style>
 </head>
@@ -37,15 +41,18 @@
     <p class="done">記録しました。</p>
     <p class="note">BARへ向かってください。<br>
       お客さんの画面にも表示されています。</p>
+    <a class="back" href="index.html">スタッフポータルへ戻る</a>
   </div>
   <div id="view-already" class="hidden">
     <p class="done">対応中です。</p>
     <p class="note" id="already-note">他のスタッフが対応しています。</p>
+    <a class="back" href="index.html">スタッフポータルへ戻る</a>
   </div>
   <div id="view-error" class="hidden">
     <p class="lead">記録できませんでした。</p>
     <p class="note">呼び出しの有効期限が切れているか、<br>
       通信に失敗しました。そのままBARへ向かってください。</p>
+    <a class="back" href="index.html">スタッフポータルへ戻る</a>
   </div>
 </main>
 <script>
