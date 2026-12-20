@@ -34,6 +34,8 @@
   #call-panel button { flex:1; min-width:64px; padding:14px 6px; font-size:16px;
     font-weight:700; border:none; border-radius:12px; background:#dfff00; color:#111; }
   #call-panel button.off { background:#444; color:#f5f5f5; }
+  #call-panel button.selected { background:#ffffff; color:#111;
+    box-shadow:inset 0 0 0 3px #111; }
   .hidden { display:none; }
 </style>
 </head>
@@ -215,6 +217,16 @@ $('notify-tile').onclick = async e => {
 function renderCallState(d) {
   const desc = $('call-desc');
   const state = $('call-state');
+  let sel = null;
+  try { sel = JSON.parse(localStorage.getItem('call-selected') || 'null'); }
+  catch (e) { sel = null; }
+  document.querySelectorAll('#call-panel button').forEach(btn => {
+    const min = Number(btn.dataset.min);
+    const isSel = d && d.ok && d.active
+      ? !!(sel && sel.minutes === min && sel.returnTime === d.returnTime)
+      : min === 0;
+    btn.classList.toggle('selected', isSel);
+  });
   if (d && d.ok && d.active) {
     desc.textContent = '外出中 ' + d.returnTime + 'まで';
     let text = '外出中モード ON（' + d.returnTime + 'まで）';
@@ -264,6 +276,12 @@ document.querySelectorAll('#call-panel button').forEach(btn => {
       }) });
       const d = await r.json();
       if (!d.ok) throw new Error(d.error || 'callmode failed');
+      if (minutes > 0) {
+        localStorage.setItem('call-selected',
+          JSON.stringify({ minutes, returnTime: d.returnTime }));
+      } else {
+        localStorage.removeItem('call-selected');
+      }
       renderCallState(d);
     } catch (err) {
       $('call-state').textContent = '設定に失敗しました。もう一度押してください。';
