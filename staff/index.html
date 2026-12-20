@@ -27,6 +27,13 @@
   #pass-screen { padding:60px 24px; text-align:center; }
   #pass-screen input { width:100%; padding:14px; font-size:20px; text-align:center; border-radius:12px; border:1px solid #444; background:#222; color:#fff; margin:16px 0; }
   #pass-screen button { width:100%; padding:14px; font-size:17px; font-weight:700; border:none; border-radius:12px; background:#dfff00; color:#111; }
+  #call-panel { margin:0 16px 16px; background:#1e1e1e; border:1px solid #dfff00;
+    border-radius:16px; padding:16px; }
+  #call-panel .state { font-size:16px; font-weight:700; margin-bottom:12px; line-height:1.5; }
+  #call-panel .btns { display:flex; gap:8px; flex-wrap:wrap; }
+  #call-panel button { flex:1; min-width:64px; padding:14px 6px; font-size:16px;
+    font-weight:700; border:none; border-radius:12px; background:#dfff00; color:#111; }
+  #call-panel button.off { background:#444; color:#f5f5f5; }
   .hidden { display:none; }
 </style>
 </head>
@@ -84,6 +91,21 @@
       <div class="label">チャット</div>
       <div class="desc">Messenger スタッフ連絡</div>
     </a>
+    <a class="tile main" href="#" id="call-tile">
+      <div class="icon">🛎️</div>
+      <div class="label">外出中モード</div>
+      <div class="desc" id="call-desc">BARを離れる時にON</div>
+    </a>
+  </div>
+  <div id="call-panel" class="hidden">
+    <div class="state" id="call-state">確認しています…</div>
+    <div class="btns">
+      <button data-min="10">10分</button>
+      <button data-min="15">15分</button>
+      <button data-min="20">20分</button>
+      <button data-min="30">30分</button>
+      <button data-min="0" class="off">OFF</button>
+    </div>
   </div>
 
   <div class="cat">SNS・配信</div>
@@ -187,6 +209,51 @@ $('notify-tile').onclick = async e => {
     desc.textContent = '登録に失敗しました。もう一度押してください';
   }
 };
+function renderCallState(d) {
+  const desc = $('call-desc');
+  const state = $('call-state');
+  if (d && d.ok && d.active) {
+    desc.textContent = '外出中 ' + d.returnTime + 'まで';
+    state.textContent = '外出中モード ON（' + d.returnTime + 'まで）'
+      + (d.by ? '／' + d.by : '');
+  } else {
+    desc.textContent = 'BARを離れる時にON';
+    state.textContent = '外出中モード OFF。BARを離れる時間を押してください。';
+  }
+}
+async function refreshCallState() {
+  try {
+    const r = await fetch(API + '?mode=callstate');
+    renderCallState(await r.json());
+  } catch (e) { /* 表示はそのまま */ }
+}
+$('call-tile').onclick = e => {
+  e.preventDefault();
+  $('call-panel').classList.toggle('hidden');
+  refreshCallState();
+};
+document.querySelectorAll('#call-panel button').forEach(btn => {
+  btn.onclick = async () => {
+    const minutes = Number(btn.dataset.min);
+    let name = localStorage.getItem('nippo-name') || '';
+    if (minutes > 0 && !name) {
+      name = (prompt('お名前を入力してください') || '').trim();
+      if (name) localStorage.setItem('nippo-name', name);
+    }
+    $('call-state').textContent = '設定しています…';
+    try {
+      const r = await fetch(API, { method: 'POST', body: JSON.stringify({
+        pass, action: 'callmode', minutes, name,
+      }) });
+      const d = await r.json();
+      if (!d.ok) throw new Error(d.error || 'callmode failed');
+      renderCallState(d);
+    } catch (err) {
+      $('call-state').textContent = '設定に失敗しました。もう一度押してください。';
+    }
+  };
+});
+if (pass) refreshCallState();
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').then(notifyState).catch(() => {});
 }
