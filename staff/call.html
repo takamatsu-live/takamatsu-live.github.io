@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>RUFFHOUSE スタッフ呼び出し</title>
+<title>RUFFHOUSE スタッフ呼び出し / Call staff</title>
 <meta name="theme-color" content="#111111">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -39,7 +39,8 @@
     <p class="lead">ただいまスタッフ呼び出しは<br>受け付けていません。</p>
     <p class="en">Staff call is not available right now.<br>
       Please check the return time on the sign.</p>
-    <p class="note">戻り予定時刻は、入口の貼り紙をご確認ください。</p>
+    <p class="note">戻り予定時刻は、入口の貼り紙をご確認ください。<br>
+      Please see the sign at the entrance for our return time.</p>
   </div>
 
   <div id="view-active" class="hidden">
@@ -50,14 +51,16 @@
     <button class="call" id="call-btn">スタッフを呼ぶ<br>
       <span style="font-size:19px">Call staff</span></button>
     <p class="note">ボタンを押すと、スタッフのスマホに通知が届きます。<br>
-      お名前や電話番号の入力は不要です。</p>
+      お名前や電話番号の入力は不要です。<br>
+      No name or phone number needed.</p>
   </div>
 
   <div id="view-waiting" class="hidden">
     <p class="status">スタッフに知らせました。</p>
     <p class="en">We have notified our staff.<br>Please keep this screen open.</p>
     <p class="note">この画面を開いたまま、少しお待ちください。<br>
-      スタッフが応答すると、表示が変わります。</p>
+      スタッフが応答すると、表示が変わります。<br>
+      This screen will update when our staff responds.</p>
     <p class="note hidden" id="waiting-long">
       まだ応答がありません。戻り予定は <b id="waiting-return"></b> です。<br>
       もうしばらくお待ちください。<br>
@@ -68,7 +71,8 @@
   <div id="view-acked" class="hidden">
     <p class="status acked">スタッフが<br>向かっています。</p>
     <p class="en">Our staff is on the way.<br>Thank you for waiting.</p>
-    <p class="note">そのままお待ちください。すぐにBARへ戻ります。</p>
+    <p class="note">そのままお待ちください。すぐにBARへ戻ります。<br>
+      We will be back at the bar shortly.</p>
   </div>
 
   <div id="view-error" class="hidden">
@@ -76,7 +80,8 @@
     <p class="en">Something went wrong. Please try again.</p>
     <button class="call" id="retry-btn">もう一度試す<br>
       <span style="font-size:19px">Try again</span></button>
-    <p class="note">戻り予定時刻は、入口の貼り紙をご確認ください。</p>
+    <p class="note">戻り予定時刻は、入口の貼り紙をご確認ください。<br>
+      Please see the sign at the entrance for our return time.</p>
   </div>
 </main>
 <script>
@@ -129,14 +134,15 @@ async function pollStatus() {
 
 $('call-btn').onclick = async () => {
   const btn = $('call-btn');
+  const btnLabel = btn.innerHTML;
   btn.disabled = true;
-  btn.textContent = '送信しています…';
+  btn.innerHTML = '送信しています…<br><span style="font-size:19px">Sending…</span>';
   try {
     const r = await fetch(API, { method: 'POST',
       body: JSON.stringify({ action: 'call' }) });
     const d = await r.json();
     if (!d.ok) {
-      if (d.error === 'inactive') { show('inactive'); return; }
+      if (d.error === 'inactive') { btn.disabled = false; btn.innerHTML = btnLabel; show('inactive'); return; }
       throw new Error(d.error || 'call failed');
     }
     callId = d.id;
@@ -148,7 +154,7 @@ $('call-btn').onclick = async () => {
     pollTimer = setInterval(pollStatus, 5000);
   } catch (e) {
     btn.disabled = false;
-    btn.textContent = 'スタッフを呼ぶ';
+    btn.innerHTML = btnLabel;
     show('error');
   }
 };
