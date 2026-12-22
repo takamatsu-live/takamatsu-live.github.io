@@ -22,12 +22,12 @@
       "type": "image/png"
     }
   ],
-  "id": "/",
   "lang": "ja",
   "name": "高松ライブカレンダー",
   "orientation": "portrait",
   "scope": "./index.html",
   "short_name": "高松ライブ",
   "start_url": "./index.html",
-  "theme_color": "#221c15"
+  "theme_color": "#221c15",
+  "id": "/"
 }
