@@ -56,6 +56,10 @@
   .track-stars button.on { color:#ffd400; }
   .track-gap { height:14px; }
   .track-hint { font-size:13px; color:#999; margin-top:4px; }
+  .view-row { display:flex; gap:8px; margin:0 12px 10px; }
+  .view-row button { flex:1; padding:12px; font-size:16px; font-weight:700; border-radius:10px; border:1px solid #444; background:#222; color:#bbb; cursor:pointer; }
+  .view-row button.on { background:#dfff00; color:#111; border-color:#dfff00; }
+  .empty { padding:24px 16px; color:#bbb; font-size:16px; text-align:center; }
 </style>
 </head>
 <body>
@@ -71,7 +75,8 @@
   </header>
   <input id="search" type="search" placeholder="アーティスト・アルバム名・曲名・レーベルで検索">
   <button id="add-btn">＋ 新しいレコードを登録</button>
-  <div class="sort-row"><label for="sort">並び替え</label>
+  <div class="view-row"><button id="view-album" class="on">アルバム</button><button id="view-track">曲</button></div>
+  <div class="sort-row" id="sort-row"><label for="sort">並び替え</label>
     <select id="sort">
       <option value="artist" selected>アーティスト名順</option>
       <option value="title">アルバム名順</option>
@@ -157,7 +162,75 @@ function sortRecords(list) {
   return arr;
 }
 let shown = 20;
+let viewMode = 'album';
+function setView(mode) {
+  viewMode = mode; shown = 20;
+  $('view-album').classList.toggle('on', mode === 'album');
+  $('view-track').classList.toggle('on', mode === 'track');
+  $('sort-row').style.display = mode === 'track' ? 'none' : '';
+  render();
+}
+$('view-album').onclick = () => setView('album');
+$('view-track').onclick = () => setView('track');
+function trackItems(terms) {
+  const items = [];
+  RECORDS.forEach(r => {
+    const lines = String(r.tracks || '').split('\n').map(x => x.trim()).filter(Boolean);
+    const ratings = parseTrackRatings(r);
+    lines.forEach((line, idx) => {
+      const n = Number(ratings[idx]) || 0;
+      if (n < 1 || n > 5) return;
+      const hay = norm([line, r.artist, r.artistJa, r.title].join(' '));
+      if (!terms.every(t => hay.indexOf(t) >= 0)) return;
+      items.push({ r:r, idx:idx, line:line, rating:n });
+    });
+  });
+  const ja = (a, b) => String(a || '').localeCompare(String(b || ''), 'ja');
+  items.sort((a, b) => b.rating - a.rating || ja(artistKey(a.r), artistKey(b.r)) || ja(a.r.title, b.r.title) || ja(a.line, b.line));
+  return items;
+}
+function renderTracks(terms) {
+  const items = trackItems(terms);
+  const total = trackItems([]).length;
+  $('count').textContent = '評価した曲 ' + total + '曲' + (terms.length ? ' ／ 該当' + items.length + '曲' : '');
+  if (!total) { $('list').innerHTML = '<div class="empty">評価した曲はまだありません</div>'; return; }
+  if (!items.length) { $('list').innerHTML = '<div class="empty">該当する曲はありません</div>'; return; }
+  $('list').innerHTML = items.slice(0, shown).map(it => {
+    const r = it.r;
+    const img = r.thumb ? '<img loading="lazy" src="' + esc(r.thumb) + '" alt="">' : '<div class="noimg">💿</div>';
+    const trackName = it.line.replace(/^[A-D]\d+\s*[-–.]?\s*/, '');
+    let stars = '<div class="rec-stars">';
+    for (let i = 1; i <= 5; i++)
+      stars += '<button data-star="' + i + '" class="' + (i <= it.rating ? 'on' : '') + '" aria-label="星' + i + '">★</button>';
+    stars += '</div>';
+    return '<div class="rec" data-row="' + r.row + '" data-track="' + it.idx + '">' + img +
+      '<div><div class="artist">' + esc(trackName) + '</div>' +
+      '<div class="title">' + esc(r.artist) + (r.artistJa && r.artist !== r.artistJa ? ' <span style="font-size:12px;color:#999">' + esc(r.artistJa) + '</span>' : '') + '</div>' +
+      '<div class="meta">' + esc(r.title) + '</div>' + stars + '</div></div>';
+  }).join('') + (items.length > shown ? '<button id="more" style="display:block;margin:16px auto;padding:13px 34px;border-radius:12px;border:1px solid #444;background:#222;color:#fff;font-size:16px;font-weight:700">次を表示（残り' + (items.length - shown) + '曲）</button>' : '');
+  const more = $('more'); if (more) more.onclick = () => { shown += 20; render(); };
+  document.querySelectorAll('.rec').forEach(el => {
+    const r = RECORDS.find(x => String(x.row) === el.dataset.row);
+    if (!r) return;
+    el.onclick = () => showDetail(r);
+    el.querySelectorAll('.rec-stars button').forEach(b => b.onclick = async e => {
+      e.stopPropagation();
+      const idx = el.dataset.track, star = Number(b.dataset.star);
+      const ratings = parseTrackRatings(r);
+      const before = r.trackRatings || '';
+      if (Number(ratings[idx]) === star) delete ratings[idx]; else ratings[idx] = star;
+      r.trackRatings = Object.keys(ratings).length ? JSON.stringify(ratings) : '';
+      render();
+      const ok = await post({ action:'record_update', row:r.row, trackRatings:r.trackRatings });
+      if (!ok) { r.trackRatings = before; render(); alert('保存できませんでした'); }
+    });
+  });
+}
 function render() {
+  if (viewMode === 'track') {
+    renderTracks($('search').value.trim().split(/\s+/).filter(Boolean).map(norm));
+    return;
+  }
   const terms = $('search').value.trim().split(/\s+/).filter(Boolean).map(norm);
   const hit = sortRecords(RECORDS.filter(r => {
     const hay = norm([r.artist, r.artistJa, r.title, r.label, r.catalog, r.shelf, r.memo, r.tracks].join(' '));
