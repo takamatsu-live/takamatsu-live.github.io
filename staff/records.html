@@ -89,10 +89,10 @@ function render() {
   });
   $('count').textContent = '全' + RECORDS.length + '枚 ／ 該当' + hit.length + '枚';
   $('list').innerHTML = hit.slice(0, shown).map(r => {
-    const name = r.artistJa || r.artist;
+    const name = r.artist;
     const img = r.thumb ? '<img loading="lazy" src="' + esc(r.thumb) + '" alt="">' : '<div class="noimg">💿</div>';
     return '<div class="rec" data-row="' + r.row + '">' + img +
-      '<div><div class="artist">' + esc(name) + '</div>' +
+      '<div><div class="artist">' + esc(name) + (r.artistJa && r.artist !== r.artistJa ? ' <span style="font-size:12px;color:#999;font-weight:400">' + esc(r.artistJa) + '</span>' : '') + '</div>' +
       '<div class="title">' + esc(r.title) + '</div>' +
       '<div class="meta">' + esc([r.format, r.year, r.shelf].filter(Boolean).join(' ／ ')) + '</div></div></div>';
   }).join('') + (hit.length > shown ? '<button id="more" style="display:block;margin:16px auto;padding:13px 34px;border-radius:12px;border:1px solid #444;background:#222;color:#fff;font-size:16px;font-weight:700">次を表示（残り' + (hit.length - shown) + '枚）</button>' : '');
@@ -120,11 +120,11 @@ function formatTracks(t) {
   return out.join('\n');
 }
 function showDetail(r) {
-  const name = r.artistJa || r.artist;
+  const name = r.artist;
   openSheet(
     (r.cover ? '<img class="cover" src="' + esc(r.cover) + '" alt="">' : '') +
     '<div class="detail-line"><b>' + esc(name) + '</b>' +
-    (r.artistJa && r.artist !== r.artistJa ? '（' + esc(r.artist) + '）' : '') + '</div>' +
+    (r.artistJa && r.artist !== r.artistJa ? ' <span style="font-size:13px;color:#bbb">（' + esc(r.artistJa) + '）</span>' : '') + '</div>' +
     '<div class="detail-line">' + esc(r.title) + '</div>' +
     '<div class="detail-line">' + esc([r.label, r.catalog, r.format, r.year].filter(Boolean).join(' ／ ')) + '</div>' +
     (r.tracks ? '<label>曲リスト</label><div class="detail-line" style="white-space:pre-wrap;line-height:1.7">' + esc(formatTracks(r.tracks)) + '</div>' : '') +
@@ -135,7 +135,7 @@ function showDetail(r) {
   $('f-edit').onclick = () => showEdit(r);
 }
 function showEdit(r) {
-  const name = r.artistJa || r.artist;
+  const name = r.artist;
   openSheet(
     (r.cover ? '<img class="cover" src="' + esc(r.cover) + '" alt="">' : '') +
     '<div class="detail-line"><b>' + esc(name) + '</b></div>' +
