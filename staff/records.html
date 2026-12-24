@@ -37,6 +37,15 @@
   .sheet .close { width:100%; margin-top:10px; padding:13px; font-size:16px; border:1px solid #444; border-radius:12px; background:#222; color:#fff; }
   .detail-line { font-size:16px; line-height:1.7; }
   .detail-line b { color:#dfff00; }
+  .sort-row { display:flex; align-items:center; gap:8px; margin:0 12px 8px; }
+  .sort-row label { font-size:14px; color:#bbb; flex:none; }
+  #sort { flex:1; padding:11px; font-size:16px; border-radius:10px; border:1px solid #444; background:#222; color:#fff; }
+  .stars { color:#ffd400; font-size:15px; letter-spacing:2px; }
+  .stars .off { color:#555; }
+  .star-input { display:flex; gap:6px; align-items:center; }
+  .star-input button { background:none; border:none; font-size:36px; line-height:1; padding:4px; color:#555; cursor:pointer; }
+  .star-input button.on { color:#ffd400; }
+  .star-input .clear { font-size:14px; color:#bbb; border:1px solid #444; border-radius:8px; padding:8px 12px; margin-left:8px; }
 </style>
 </head>
 <body>
@@ -52,6 +61,14 @@
   </header>
   <input id="search" type="search" placeholder="アーティスト・アルバム名・曲名・レーベルで検索">
   <button id="add-btn">＋ 新しいレコードを登録</button>
+  <div class="sort-row"><label for="sort">並び替え</label>
+    <select id="sort">
+      <option value="artist" selected>アーティスト名順</option>
+      <option value="title">アルバム名順</option>
+      <option value="yearAsc">発売年順（古い順）</option>
+      <option value="yearDesc">発売年順（新しい順）</option>
+      <option value="rating">評価順（高い順）</option>
+    </select></div>
   <div class="count" id="count">読み込んでいます…</div>
   <div id="list"></div>
 </div>
@@ -80,13 +97,38 @@ async function load() {
   } catch (e) { $('count').textContent = '読み込めませんでした。電波を確認してください'; }
 }
 
+function ratingOf(r) { const n = Number(r && r.rating); return (n >= 1 && n <= 5) ? Math.round(n) : 0; }
+function starsHtml(r) {
+  const n = ratingOf(r);
+  if (!n) return '';
+  return '<div class="stars">' + '★'.repeat(n) + '<span class="off">' + '★'.repeat(5 - n) + '</span></div>';
+}
+function artistKey(r) { return String(r.artistJa || r.artist || ''); }
+function sortRecords(list) {
+  const mode = $('sort') ? $('sort').value : 'artist';
+  const ja = (a, b) => String(a || '').localeCompare(String(b || ''), 'ja');
+  const arr = list.slice();
+  if (mode === 'title') arr.sort((a, b) => ja(a.title, b.title) || ja(artistKey(a), artistKey(b)));
+  else if (mode === 'yearAsc' || mode === 'yearDesc') {
+    const dir = mode === 'yearAsc' ? 1 : -1;
+    arr.sort((a, b) => {
+      const ya = parseInt(a.year, 10), yb = parseInt(b.year, 10);
+      const va = isNaN(ya) ? (dir > 0 ? 9999 : -1) : ya;
+      const vb = isNaN(yb) ? (dir > 0 ? 9999 : -1) : yb;
+      return (va - vb) * dir || ja(artistKey(a), artistKey(b));
+    });
+  }
+  else if (mode === 'rating') arr.sort((a, b) => ratingOf(b) - ratingOf(a) || ja(artistKey(a), artistKey(b)));
+  else arr.sort((a, b) => ja(artistKey(a), artistKey(b)) || ja(a.title, b.title));
+  return arr;
+}
 let shown = 20;
 function render() {
   const terms = $('search').value.trim().split(/\s+/).filter(Boolean).map(norm);
-  const hit = RECORDS.filter(r => {
+  const hit = sortRecords(RECORDS.filter(r => {
     const hay = norm([r.artist, r.artistJa, r.title, r.label, r.catalog, r.shelf, r.memo, r.tracks].join(' '));
     return terms.every(t => hay.indexOf(t) >= 0);
-  });
+  }));
   $('count').textContent = '全' + RECORDS.length + '枚 ／ 該当' + hit.length + '枚';
   $('list').innerHTML = hit.slice(0, shown).map(r => {
     const name = r.artist;
@@ -94,7 +136,7 @@ function render() {
     return '<div class="rec" data-row="' + r.row + '">' + img +
       '<div><div class="artist">' + esc(name) + (r.artistJa && r.artist !== r.artistJa ? ' <span style="font-size:12px;color:#999;font-weight:400">' + esc(r.artistJa) + '</span>' : '') + '</div>' +
       '<div class="title">' + esc(r.title) + '</div>' +
-      '<div class="meta">' + esc([r.format, r.year, r.shelf].filter(Boolean).join(' ／ ')) + '</div></div></div>';
+      '<div class="meta">' + esc([r.format, r.year, r.shelf].filter(Boolean).join(' ／ ')) + '</div>' + starsHtml(r) + '</div></div>';
   }).join('') + (hit.length > shown ? '<button id="more" style="display:block;margin:16px auto;padding:13px 34px;border-radius:12px;border:1px solid #444;background:#222;color:#fff;font-size:16px;font-weight:700">次を表示（残り' + (hit.length - shown) + '枚）</button>' : '');
   const more = $('more'); if (more) more.onclick = () => { shown += 20; render(); };
   document.querySelectorAll('.rec').forEach(el => el.onclick = () => {
@@ -103,6 +145,7 @@ function render() {
   });
 }
 $('search').addEventListener('input', () => { shown = 20; render(); });
+$('sort').addEventListener('change', () => { shown = 20; render(); });
 
 function openSheet(html) { $('sheet-box').innerHTML = html; $('sheet').classList.remove('hidden'); }
 function closeSheet() { $('sheet').classList.add('hidden'); }
@@ -126,6 +169,7 @@ function showDetail(r) {
     '<div class="detail-line"><b>' + esc(name) + '</b>' +
     (r.artistJa && r.artist !== r.artistJa ? ' <span style="font-size:13px;color:#bbb">（' + esc(r.artistJa) + '）</span>' : '') + '</div>' +
     '<div class="detail-line">' + esc(r.title) + '</div>' +
+    (ratingOf(r) ? '<label>評価</label>' + starsHtml(r) : '') +
     '<div class="detail-line">' + esc([r.label, r.catalog, r.format, r.year].filter(Boolean).join(' ／ ')) + '</div>' +
     (r.tracks ? '<label>曲リスト</label><div class="detail-line" style="white-space:pre-wrap;line-height:1.7">' + esc(formatTracks(r.tracks)) + '</div>' : '') +
     (r.shelf ? '<label>棚の場所</label><div class="detail-line">' + esc(r.shelf) + '</div>' : '') +
@@ -153,6 +197,13 @@ function showEdit(r) {
     '<label>ジャケット写真を付け替える</label><input id="f-photo" type="file" accept="image/*" capture="environment">' +
     '<button class="save" id="f-save">保存する</button>' +
     '<button class="close" id="f-cancel">編集をやめる</button>');
+  let editRating = ratingOf(r);
+  const paintStars = () => document.querySelectorAll('#f-stars button[data-star]').forEach(b => {
+    b.classList.toggle('on', Number(b.dataset.star) <= editRating);
+  });
+  paintStars();
+  document.querySelectorAll('#f-stars button[data-star]').forEach(b => b.onclick = () => { editRating = Number(b.dataset.star); paintStars(); });
+  $('f-star-clear').onclick = () => { editRating = 0; paintStars(); };
   $('f-cancel').onclick = () => showDetail(r);
   $('f-save').onclick = async () => {
     $('f-save').textContent = '保存しています…';
@@ -162,7 +213,7 @@ function showEdit(r) {
       title:$('f-title').value, label:$('f-label').value,
       catalog:$('f-catalog').value, format:$('f-format').value,
       year:$('f-year').value, tracks:$('f-tracks').value,
-      shelf:$('f-shelf').value, memo:$('f-memo').value, photo:photo });
+      shelf:$('f-shelf').value, memo:$('f-memo').value, rating:editRating || '', photo:photo });
     if (ok) { closeSheet(); load(); } else alert('保存できませんでした');
   };
 }
