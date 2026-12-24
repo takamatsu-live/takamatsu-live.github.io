@@ -128,6 +128,14 @@ function showEdit(r) {
     (r.cover ? '<img class="cover" src="' + esc(r.cover) + '" alt="">' : '') +
     '<div class="detail-line"><b>' + esc(name) + '</b></div>' +
     '<div class="detail-line">' + esc(r.title) + '</div>' +
+    '<label>アーティスト名</label><input id="f-artist" value="' + esc(r.artist) + '">' +
+    '<label>日本語名</label><input id="f-artistJa" value="' + esc(r.artistJa) + '">' +
+    '<label>アルバム名・タイトル</label><input id="f-title" value="' + esc(r.title) + '">' +
+    '<label>レーベル</label><input id="f-label" value="' + esc(r.label) + '">' +
+    '<label>カタログ番号</label><input id="f-catalog" value="' + esc(r.catalog) + '">' +
+    '<label>フォーマット</label><input id="f-format" value="' + esc(r.format) + '">' +
+    '<label>発売年</label><input id="f-year" inputmode="numeric" value="' + esc(r.year) + '">' +
+    '<label>曲リスト（1行に1曲）</label><textarea id="f-tracks" rows="8">' + esc(r.tracks) + '</textarea>' +
     '<label>棚の場所</label><input id="f-shelf" value="' + esc(r.shelf) + '" placeholder="例：A棚 上段">' +
     '<label>メモ</label><textarea id="f-memo" rows="3">' + esc(r.memo) + '</textarea>' +
     '<label>ジャケット写真を付け替える</label><input id="f-photo" type="file" accept="image/*" capture="environment">' +
@@ -137,7 +145,11 @@ function showEdit(r) {
   $('f-save').onclick = async () => {
     $('f-save').textContent = '保存しています…';
     const photo = await photoBase64($('f-photo').files[0]);
-    const ok = await post({ action:'record_update', row:r.row, title:r.title,
+    const ok = await post({ action:'record_update', row:r.row,
+      artist:$('f-artist').value, artistJa:$('f-artistJa').value,
+      title:$('f-title').value, label:$('f-label').value,
+      catalog:$('f-catalog').value, format:$('f-format').value,
+      year:$('f-year').value, tracks:$('f-tracks').value,
       shelf:$('f-shelf').value, memo:$('f-memo').value, photo:photo });
     if (ok) { closeSheet(); load(); } else alert('保存できませんでした');
   };
