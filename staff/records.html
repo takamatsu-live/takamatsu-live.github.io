@@ -116,11 +116,24 @@ function showDetail(r) {
     '<div class="detail-line">' + esc(r.title) + '</div>' +
     '<div class="detail-line">' + esc([r.label, r.catalog, r.format, r.year].filter(Boolean).join(' ／ ')) + '</div>' +
     (r.tracks ? '<label>曲リスト</label><div class="detail-line" style="white-space:pre-wrap;line-height:1.7">' + esc(r.tracks) + '</div>' : '') +
+    (r.shelf ? '<label>棚の場所</label><div class="detail-line">' + esc(r.shelf) + '</div>' : '') +
+    (r.memo ? '<label>メモ</label><div class="detail-line" style="white-space:pre-wrap">' + esc(r.memo) + '</div>' : '') +
+    '<button class="save" id="f-edit">編集する</button>' +
+    '<button class="close" onclick="closeSheet()">閉じる</button>');
+  $('f-edit').onclick = () => showEdit(r);
+}
+function showEdit(r) {
+  const name = r.artistJa || r.artist;
+  openSheet(
+    (r.cover ? '<img class="cover" src="' + esc(r.cover) + '" alt="">' : '') +
+    '<div class="detail-line"><b>' + esc(name) + '</b></div>' +
+    '<div class="detail-line">' + esc(r.title) + '</div>' +
     '<label>棚の場所</label><input id="f-shelf" value="' + esc(r.shelf) + '" placeholder="例：A棚 上段">' +
     '<label>メモ</label><textarea id="f-memo" rows="3">' + esc(r.memo) + '</textarea>' +
     '<label>ジャケット写真を付け替える</label><input id="f-photo" type="file" accept="image/*" capture="environment">' +
     '<button class="save" id="f-save">保存する</button>' +
-    '<button class="close" onclick="closeSheet()">閉じる</button>');
+    '<button class="close" id="f-cancel">編集をやめる</button>');
+  $('f-cancel').onclick = () => showDetail(r);
   $('f-save').onclick = async () => {
     $('f-save').textContent = '保存しています…';
     const photo = await photoBase64($('f-photo').files[0]);
