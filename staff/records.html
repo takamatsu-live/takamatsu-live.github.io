@@ -42,6 +42,9 @@
   #sort { flex:1; padding:11px; font-size:16px; border-radius:10px; border:1px solid #444; background:#222; color:#fff; }
   .stars { color:#ffd400; font-size:15px; letter-spacing:2px; }
   .stars .off { color:#555; }
+  .rec-stars { display:flex; margin-top:2px; }
+  .rec-stars button { background:none; border:none; font-size:24px; line-height:1; padding:4px 2px; color:#555; cursor:pointer; }
+  .rec-stars button.on { color:#ffd400; }
   .star-input { display:flex; gap:6px; align-items:center; }
   .star-input button { background:none; border:none; font-size:36px; line-height:1; padding:4px; color:#555; cursor:pointer; }
   .star-input button.on { color:#ffd400; }
@@ -110,6 +113,13 @@ function starsHtml(r) {
   if (!n) return '';
   return '<div class="stars">' + '★'.repeat(n) + '<span class="off">' + '★'.repeat(5 - n) + '</span></div>';
 }
+function listStarsHtml(r) {
+  const n = ratingOf(r);
+  let s = '<div class="rec-stars">';
+  for (let i = 1; i <= 5; i++)
+    s += '<button data-star="' + i + '" class="' + (i <= n ? 'on' : '') + '" aria-label="星' + i + '">★</button>';
+  return s + '</div>';
+}
 function artistKey(r) { return String(r.artistJa || r.artist || ''); }
 function sortRecords(list) {
   const mode = $('sort') ? $('sort').value : 'artist';
@@ -143,12 +153,28 @@ function render() {
     return '<div class="rec" data-row="' + r.row + '">' + img +
       '<div><div class="artist">' + esc(name) + (r.artistJa && r.artist !== r.artistJa ? ' <span style="font-size:12px;color:#999;font-weight:400">' + esc(r.artistJa) + '</span>' : '') + '</div>' +
       '<div class="title">' + esc(r.title) + '</div>' +
-      '<div class="meta">' + esc([r.format, r.year, r.shelf].filter(Boolean).join(' ／ ')) + '</div>' + starsHtml(r) + '</div></div>';
+      '<div class="meta">' + esc([r.format, r.year, r.shelf].filter(Boolean).join(' ／ ')) + '</div>' + listStarsHtml(r) + '</div></div>';
   }).join('') + (hit.length > shown ? '<button id="more" style="display:block;margin:16px auto;padding:13px 34px;border-radius:12px;border:1px solid #444;background:#222;color:#fff;font-size:16px;font-weight:700">次を表示（残り' + (hit.length - shown) + '枚）</button>' : '');
   const more = $('more'); if (more) more.onclick = () => { shown += 20; render(); };
   document.querySelectorAll('.rec').forEach(el => el.onclick = () => {
     const r = RECORDS.find(x => String(x.row) === el.dataset.row);
     if (r) showDetail(r);
+  });
+  document.querySelectorAll('.rec').forEach(el => {
+    const r = RECORDS.find(x => String(x.row) === el.dataset.row);
+    if (!r) return;
+    el.querySelectorAll('.rec-stars button').forEach(b => b.onclick = async e => {
+      e.stopPropagation();
+      const star = Number(b.dataset.star);
+      const before = r.rating;
+      const next = ratingOf(r) === star ? 0 : star;
+      r.rating = next || '';
+      const paint = () => el.querySelectorAll('.rec-stars button').forEach(x =>
+        x.classList.toggle('on', Number(x.dataset.star) <= ratingOf(r)));
+      paint();
+      const ok = await post({ action:'record_update', row:r.row, rating:next || '' });
+      if (!ok) { r.rating = before; paint(); alert('保存できませんでした'); }
+    });
   });
 }
 $('search').addEventListener('input', () => { shown = 20; render(); });
