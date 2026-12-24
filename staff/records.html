@@ -80,6 +80,7 @@ async function load() {
   } catch (e) { $('count').textContent = '読み込めませんでした。電波を確認してください'; }
 }
 
+let shown = 20;
 function render() {
   const terms = $('search').value.trim().split(/\s+/).filter(Boolean).map(norm);
   const hit = RECORDS.filter(r => {
@@ -87,20 +88,21 @@ function render() {
     return terms.every(t => hay.indexOf(t) >= 0);
   });
   $('count').textContent = '全' + RECORDS.length + '枚 ／ 該当' + hit.length + '枚';
-  $('list').innerHTML = hit.slice(0, 300).map(r => {
+  $('list').innerHTML = hit.slice(0, shown).map(r => {
     const name = r.artistJa || r.artist;
     const img = r.thumb ? '<img loading="lazy" src="' + esc(r.thumb) + '" alt="">' : '<div class="noimg">💿</div>';
     return '<div class="rec" data-row="' + r.row + '">' + img +
       '<div><div class="artist">' + esc(name) + '</div>' +
       '<div class="title">' + esc(r.title) + '</div>' +
       '<div class="meta">' + esc([r.format, r.year, r.shelf].filter(Boolean).join(' ／ ')) + '</div></div></div>';
-  }).join('') + (hit.length > 300 ? '<div class="count">多すぎるので300枚まで表示しています。検索で絞ってください</div>' : '');
+  }).join('') + (hit.length > shown ? '<button id="more" style="display:block;margin:16px auto;padding:13px 34px;border-radius:12px;border:1px solid #444;background:#222;color:#fff;font-size:16px;font-weight:700">次を表示（残り' + (hit.length - shown) + '枚）</button>' : '');
+  const more = $('more'); if (more) more.onclick = () => { shown += 20; render(); };
   document.querySelectorAll('.rec').forEach(el => el.onclick = () => {
     const r = RECORDS.find(x => String(x.row) === el.dataset.row);
     if (r) showDetail(r);
   });
 }
-$('search').addEventListener('input', render);
+$('search').addEventListener('input', () => { shown = 20; render(); });
 
 function openSheet(html) { $('sheet-box').innerHTML = html; $('sheet').classList.remove('hidden'); }
 function closeSheet() { $('sheet').classList.add('hidden'); }
