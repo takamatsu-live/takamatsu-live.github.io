@@ -107,6 +107,18 @@ $('search').addEventListener('input', () => { shown = 20; render(); });
 function openSheet(html) { $('sheet-box').innerHTML = html; $('sheet').classList.remove('hidden'); }
 function closeSheet() { $('sheet').classList.add('hidden'); }
 
+function formatTracks(t) {
+  const lines = String(t || '').split('\n').map(x => x.trim()).filter(Boolean);
+  const out = []; let prev = '';
+  lines.forEach(line => {
+    const m = line.match(/^([A-D])\d/);
+    const side = m ? m[1] : '';
+    if (side && prev && side !== prev) out.push('');
+    out.push(line);
+    if (side) prev = side;
+  });
+  return out.join('\n');
+}
 function showDetail(r) {
   const name = r.artistJa || r.artist;
   openSheet(
@@ -115,7 +127,7 @@ function showDetail(r) {
     (r.artistJa && r.artist !== r.artistJa ? '（' + esc(r.artist) + '）' : '') + '</div>' +
     '<div class="detail-line">' + esc(r.title) + '</div>' +
     '<div class="detail-line">' + esc([r.label, r.catalog, r.format, r.year].filter(Boolean).join(' ／ ')) + '</div>' +
-    (r.tracks ? '<label>曲リスト</label><div class="detail-line" style="white-space:pre-wrap;line-height:1.7">' + esc(r.tracks) + '</div>' : '') +
+    (r.tracks ? '<label>曲リスト</label><div class="detail-line" style="white-space:pre-wrap;line-height:1.7">' + esc(formatTracks(r.tracks)) + '</div>' : '') +
     (r.shelf ? '<label>棚の場所</label><div class="detail-line">' + esc(r.shelf) + '</div>' : '') +
     (r.memo ? '<label>メモ</label><div class="detail-line" style="white-space:pre-wrap">' + esc(r.memo) + '</div>' : '') +
     '<button class="save" id="f-edit">編集する</button>' +
@@ -135,7 +147,7 @@ function showEdit(r) {
     '<label>カタログ番号</label><input id="f-catalog" value="' + esc(r.catalog) + '">' +
     '<label>フォーマット</label><input id="f-format" value="' + esc(r.format) + '">' +
     '<label>発売年</label><input id="f-year" inputmode="numeric" value="' + esc(r.year) + '">' +
-    '<label>曲リスト（1行に1曲）</label><textarea id="f-tracks" rows="8">' + esc(r.tracks) + '</textarea>' +
+    '<label>曲リスト（1行に1曲）</label><textarea id="f-tracks" rows="8">' + esc(formatTracks(r.tracks)) + '</textarea>' +
     '<label>棚の場所</label><input id="f-shelf" value="' + esc(r.shelf) + '" placeholder="例：A棚 上段">' +
     '<label>メモ</label><textarea id="f-memo" rows="3">' + esc(r.memo) + '</textarea>' +
     '<label>ジャケット写真を付け替える</label><input id="f-photo" type="file" accept="image/*" capture="environment">' +
