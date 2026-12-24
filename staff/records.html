@@ -46,6 +46,13 @@
   .star-input button { background:none; border:none; font-size:36px; line-height:1; padding:4px; color:#555; cursor:pointer; }
   .star-input button.on { color:#ffd400; }
   .star-input .clear { font-size:14px; color:#bbb; border:1px solid #444; border-radius:8px; padding:8px 12px; margin-left:8px; }
+  .track-row { display:flex; align-items:center; gap:8px; padding:3px 0; }
+  .track-name { flex:1; font-size:16px; line-height:1.5; }
+  .track-stars { flex:none; display:flex; }
+  .track-stars button { background:none; border:none; font-size:22px; line-height:1; padding:4px 1px; color:#555; cursor:pointer; }
+  .track-stars button.on { color:#ffd400; }
+  .track-gap { height:14px; }
+  .track-hint { font-size:13px; color:#999; margin-top:4px; }
 </style>
 </head>
 <body>
@@ -162,6 +169,28 @@ function formatTracks(t) {
   });
   return out.join('\n');
 }
+function parseTrackRatings(r) {
+  try { const o = JSON.parse(r.trackRatings || '{}'); return (o && typeof o === 'object') ? o : {}; }
+  catch (e) { return {}; }
+}
+function trackListHtml(r) {
+  const lines = String(r.tracks || '').split('\n').map(x => x.trim()).filter(Boolean);
+  const ratings = parseTrackRatings(r);
+  const out = []; let prev = '', idx = 0;
+  lines.forEach(line => {
+    const m = line.match(/^([A-D])\d/);
+    const side = m ? m[1] : '';
+    if (side && prev && side !== prev) out.push('<div class="track-gap"></div>');
+    const n = Number(ratings[idx]) || 0;
+    let stars = '';
+    for (let i = 1; i <= 5; i++)
+      stars += '<button data-track="' + idx + '" data-star="' + i + '" class="' + (i <= n ? 'on' : '') + '" aria-label="星' + i + '">★</button>';
+    out.push('<div class="track-row"><div class="track-name">' + esc(line) + '</div><div class="track-stars">' + stars + '</div></div>');
+    idx++;
+    if (side) prev = side;
+  });
+  return out.join('');
+}
 function showDetail(r) {
   const name = r.artist;
   openSheet(
@@ -171,12 +200,26 @@ function showDetail(r) {
     '<div class="detail-line">' + esc(r.title) + '</div>' +
     (ratingOf(r) ? '<label>評価</label>' + starsHtml(r) : '') +
     '<div class="detail-line">' + esc([r.label, r.catalog, r.format, r.year].filter(Boolean).join(' ／ ')) + '</div>' +
-    (r.tracks ? '<label>曲リスト</label><div class="detail-line" style="white-space:pre-wrap;line-height:1.7">' + esc(formatTracks(r.tracks)) + '</div>' : '') +
+    (r.tracks ? '<label>曲リスト</label><div id="track-list">' + trackListHtml(r) + '</div><div class="track-hint">曲の右の星をタップすると評価できます（同じ星をもう一度で取り消し）</div>' : '') +
     (r.shelf ? '<label>棚の場所</label><div class="detail-line">' + esc(r.shelf) + '</div>' : '') +
     (r.memo ? '<label>メモ</label><div class="detail-line" style="white-space:pre-wrap">' + esc(r.memo) + '</div>' : '') +
     '<button class="save" id="f-edit">編集する</button>' +
     '<button class="close" onclick="closeSheet()">閉じる</button>');
   $('f-edit').onclick = () => showEdit(r);
+  showDetailBindTracks(r);
+}
+function showDetailBindTracks(r) {
+  document.querySelectorAll('#track-list .track-stars button').forEach(b => b.onclick = async () => {
+    const idx = b.dataset.track, star = Number(b.dataset.star);
+    const ratings = parseTrackRatings(r);
+    const before = r.trackRatings || '';
+    if (Number(ratings[idx]) === star) delete ratings[idx]; else ratings[idx] = star;
+    r.trackRatings = Object.keys(ratings).length ? JSON.stringify(ratings) : '';
+    $('track-list').innerHTML = trackListHtml(r);
+    showDetailBindTracks(r);
+    const ok = await post({ action:'record_update', row:r.row, trackRatings:r.trackRatings });
+    if (!ok) { r.trackRatings = before; $('track-list').innerHTML = trackListHtml(r); showDetailBindTracks(r); alert('保存できませんでした'); }
+  });
 }
 function showEdit(r) {
   const name = r.artist;
@@ -194,6 +237,9 @@ function showEdit(r) {
     '<label>曲リスト（1行に1曲）</label><textarea id="f-tracks" rows="8">' + esc(formatTracks(r.tracks)) + '</textarea>' +
     '<label>棚の場所</label><input id="f-shelf" value="' + esc(r.shelf) + '" placeholder="例：A棚 上段">' +
     '<label>メモ</label><textarea id="f-memo" rows="3">' + esc(r.memo) + '</textarea>' +
+    '<label>評価</label><div class="star-input" id="f-stars">' +
+    [1,2,3,4,5].map(i => '<button data-star="' + i + '">★</button>').join('') +
+    '<button class="clear" id="f-star-clear">評価なし</button></div>' +
     '<label>ジャケット写真を付け替える</label><input id="f-photo" type="file" accept="image/*" capture="environment">' +
     '<button class="save" id="f-save">保存する</button>' +
     '<button class="close" id="f-cancel">編集をやめる</button>');
