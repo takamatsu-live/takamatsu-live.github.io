@@ -77,7 +77,8 @@
       <option value="title">アルバム名順</option>
       <option value="yearAsc">発売年順（古い順）</option>
       <option value="yearDesc">発売年順（新しい順）</option>
-      <option value="rating">評価順（高い順）</option>
+      <option value="rating">アルバム評価順（高い順）</option>
+      <option value="trackRating">曲評価順（高い順）</option>
     </select></div>
   <div class="count" id="count">読み込んでいます…</div>
   <div id="list"></div>
@@ -121,6 +122,15 @@ function listStarsHtml(r) {
   return s + '</div>';
 }
 function artistKey(r) { return String(r.artistJa || r.artist || ''); }
+function trackRatingStats(r) {
+  const ratings = parseTrackRatings(r);
+  let max = 0, count = 0;
+  Object.keys(ratings).forEach(k => {
+    const n = Number(ratings[k]);
+    if (n >= 1 && n <= 5) { count++; if (n > max) max = n; }
+  });
+  return { max:max, count:count };
+}
 function sortRecords(list) {
   const mode = $('sort') ? $('sort').value : 'artist';
   const ja = (a, b) => String(a || '').localeCompare(String(b || ''), 'ja');
@@ -136,6 +146,13 @@ function sortRecords(list) {
     });
   }
   else if (mode === 'rating') arr.sort((a, b) => ratingOf(b) - ratingOf(a) || ja(artistKey(a), artistKey(b)));
+  else if (mode === 'trackRating') {
+    const stats = new Map(arr.map(r => [r, trackRatingStats(r)]));
+    arr.sort((a, b) => {
+      const sa = stats.get(a), sb = stats.get(b);
+      return sb.max - sa.max || sb.count - sa.count || ja(artistKey(a), artistKey(b)) || ja(a.title, b.title);
+    });
+  }
   else arr.sort((a, b) => ja(artistKey(a), artistKey(b)) || ja(a.title, b.title));
   return arr;
 }
