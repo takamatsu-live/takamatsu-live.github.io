@@ -33,7 +33,7 @@
   #pass-screen input { width:100%; padding:14px; font-size:20px; text-align:center; border-radius:12px; border:1px solid #444; background:#222; color:#fff; margin:16px 0; }
   #pass-screen button { width:100%; padding:14px; font-size:17px; font-weight:700; border:none; border-radius:12px; background:#dfff00; color:#111; }
   .hidden { display:none; }
-  .back { display:inline-block; margin-bottom:8px; padding:8px 14px; border-radius:10px; border:1px solid #444; background:#222; color:#fff; font-size:14px; text-decoration:none; }
+  .back { color:#fff; text-decoration:none; margin-right:6px; }
 </style>
 </head>
 <body>
@@ -44,8 +44,7 @@
 </div>
 <div id="app" class="hidden">
   <header>
-    <a class="back" href="../staff/">← スタッフポータルへ戻る</a>
-    <h1>RUFFHOUSE <span>在庫表</span></h1>
+    <h1><a class="back" href="../staff/" aria-label="スタッフポータルへ戻る">‹</a>RUFFHOUSE <span>在庫表</span></h1>
     <div class="bar">
       <input id="search" type="search" placeholder="品名で検索">
       <button id="filter">要発注のみ</button>
