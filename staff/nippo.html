@@ -98,7 +98,7 @@
   <div id="list"></div>
 </div>
 <script>
-const VERSION = '20261225-1429';
+const VERSION = '20261225-1516';
 const API = 'https://script.google.com/macros/s/AKfycbwrDqAA-Nj1uDxNuoLSTkjoZqLgF0pboIrKAuWXEf9vBxs-RLeMAMuC8StwU9t3FrNHbA/exec';
 let pass = localStorage.getItem('zaiko-pass') || '';
 const $ = id => document.getElementById(id);
@@ -291,12 +291,34 @@ $('send').onclick = async () => {
 $('pass-btn').onclick = () => { pass = $('pass').value.trim(); if (!pass) return; localStorage.setItem('zaiko-pass', pass); showApp(); };
 if (pass) showApp(); else showPass();
 // 日報を開いたら、ホーム画面アイコンの通知数を消す
-if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {});
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.ready.then(reg => {
-    if (reg.active) reg.active.postMessage({ type: 'clear-badge' });
-  }).catch(() => {});
+function clearBadge() {
+  if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {});
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.ready.then(reg => {
+      if (reg.active) reg.active.postMessage({ type: 'clear-badge' });
+    }).catch(() => {});
+  }
 }
+clearBadge();
+// 開いたまま別のアプリへ移って戻ってきたら、最新の日報を読み直して通知数を消す
+// （書きかけの日報・コメントがある時と、検索・月別表示の時は邪魔をしない）
+let lastRefresh = Date.now();
+function refreshOnReturn() {
+  if (!pass || $('app').classList.contains('hidden')) return;
+  if (Date.now() - lastRefresh < 5000) return;
+  if (!$('back').classList.contains('hidden')) return;
+  const typing = $('text').value.trim() ||
+    [...document.querySelectorAll('#list input')].some(i => i.value.trim());
+  if (typing) return;
+  lastRefresh = Date.now();
+  clearBadge();
+  load();
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') refreshOnReturn();
+});
+window.addEventListener('pageshow', e => { if (e.persisted) refreshOnReturn(); });
+window.addEventListener('focus', refreshOnReturn);
 // 新しい版が出ていたら自動で読み直す（ホーム画面アプリのキャッシュ対策）
 fetch('nippo.html?check=' + Date.now(), {cache:'no-store'}).then(r => r.text()).then(t => {
   const m = t.match(/const VERSION = '([^']+)'/);
