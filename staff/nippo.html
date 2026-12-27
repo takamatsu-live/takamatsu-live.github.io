@@ -115,7 +115,7 @@
 </div>
 <div id="photo-overlay" class="hidden"><img id="photo-overlay-img" alt=""></div>
 <script>
-const VERSION = '20261227-1114';
+const VERSION = '20261227-1119';
 const API = 'https://script.google.com/macros/s/AKfycbwrDqAA-Nj1uDxNuoLSTkjoZqLgF0pboIrKAuWXEf9vBxs-RLeMAMuC8StwU9t3FrNHbA/exec';
 let pass = localStorage.getItem('zaiko-pass') || '';
 const $ = id => document.getElementById(id);
@@ -362,7 +362,7 @@ $('send').onclick = async () => {
     if (photoFile && !photo) { $('status').textContent = '写真を読み込めませんでした。別の写真で試してください。'; $('send').disabled = false; return; }
     const r = await fetch(API, { method:'POST', body: JSON.stringify({pass, name, text, photo}) });
     const d = await r.json();
-    if (d.error === 'photo') { $('status').textContent = '写真を保存できませんでした。もう一度試してください。'; }
+    if (d.error === 'photo') { $('status').textContent = '写真を保存できませんでした。' + (d.detail ? '（' + d.detail + '）' : 'もう一度試してください。'); }
     else if (d.error) { $('status').textContent = '送信できませんでした。合言葉を確認してください。'; }
     else {
       localStorage.setItem('nippo-name', name);
