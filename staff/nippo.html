@@ -59,6 +59,7 @@
   .report .photo img { max-width:100%; max-height:260px; border-radius:12px; display:block; background:#222; }
   .report .photo .loading { color:#888; font-size:13px; padding:14px 0; }
   #photo-overlay { position:fixed; inset:0; background:rgba(0,0,0,.92); z-index:50; display:flex; align-items:center; justify-content:center; }
+  #photo-overlay.hidden { display:none; }
   #photo-overlay img { max-width:100%; max-height:100%; }
 </style>
 </head>
@@ -114,7 +115,7 @@
 </div>
 <div id="photo-overlay" class="hidden"><img id="photo-overlay-img" alt=""></div>
 <script>
-const VERSION = '20261227-1050';
+const VERSION = '20261227-1114';
 const API = 'https://script.google.com/macros/s/AKfycbwrDqAA-Nj1uDxNuoLSTkjoZqLgF0pboIrKAuWXEf9vBxs-RLeMAMuC8StwU9t3FrNHbA/exec';
 let pass = localStorage.getItem('zaiko-pass') || '';
 const $ = id => document.getElementById(id);
