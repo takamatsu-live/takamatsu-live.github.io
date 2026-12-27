@@ -51,6 +51,15 @@
   #pass-screen input { width:100%; padding:14px; font-size:20px; text-align:center; border-radius:12px; border:1px solid #444; background:#222; color:#fff; margin:16px 0; }
   #pass-screen button { width:100%; padding:14px; font-size:17px; font-weight:700; border:none; border-radius:12px; background:#dfff00; color:#111; }
   .hidden { display:none; }
+  #photo-btn { width:100%; padding:12px; margin-top:10px; border-radius:12px; border:1px dashed #666; background:#1a1a1a; color:#f5f5f5; font-size:15px; }
+  #photo-preview { margin-top:10px; }
+  #photo-preview img { max-width:100%; max-height:220px; border-radius:12px; display:block; }
+  #photo-remove { margin-top:8px; padding:8px 14px; border-radius:999px; border:1px solid #555; background:transparent; color:#bbb; font-size:14px; }
+  .report .photo { margin-top:10px; }
+  .report .photo img { max-width:100%; max-height:260px; border-radius:12px; display:block; background:#222; }
+  .report .photo .loading { color:#888; font-size:13px; padding:14px 0; }
+  #photo-overlay { position:fixed; inset:0; background:rgba(0,0,0,.92); z-index:50; display:flex; align-items:center; justify-content:center; }
+  #photo-overlay img { max-width:100%; max-height:100%; }
 </style>
 </head>
 <body>
@@ -76,6 +85,12 @@
     <input id="name-other" class="hidden" type="text" placeholder="名前を入力" style="margin-top:8px">
     <label for="text">一言</label>
     <textarea id="text" placeholder="今日の営業内容／気づいたこと・トラブル／引き継ぎ事項 など、一言でどうぞ"></textarea>
+    <input id="photo" type="file" accept="image/*" class="hidden">
+    <button id="photo-btn" type="button">📷 写真を付ける（1枚）</button>
+    <div id="photo-preview" class="hidden">
+      <img id="photo-preview-img" alt="">
+      <button id="photo-remove" type="button">写真を外す</button>
+    </div>
     <button id="send">送信する</button>
   </div>
   <div id="status"></div>
@@ -97,8 +112,9 @@
   <div style="padding:4px 16px 0;color:#bbb;font-size:13px">👍を押すと、誰が押したか名前が表示されます。もう一度押すと取り消せます。コメント欄に一言書いて「コメントする」を押すと、返事を残せます。</div>
   <div id="list"></div>
 </div>
+<div id="photo-overlay" class="hidden"><img id="photo-overlay-img" alt=""></div>
 <script>
-const VERSION = '20261225-1516';
+const VERSION = '20261227-1050';
 const API = 'https://script.google.com/macros/s/AKfycbwrDqAA-Nj1uDxNuoLSTkjoZqLgF0pboIrKAuWXEf9vBxs-RLeMAMuC8StwU9t3FrNHbA/exec';
 let pass = localStorage.getItem('zaiko-pass') || '';
 const $ = id => document.getElementById(id);
@@ -124,6 +140,62 @@ async function api(params) {
   const r = await fetch(API + '?pass=' + encodeURIComponent(pass) + params);
   return await r.json();
 }
+
+// 写真は長辺1280pxのJPEGに縮めてから送る（通信量と保存容量のため）
+function photoBase64(file) {
+  return new Promise(resolve => {
+    if (!file) return resolve('');
+    const img = new Image();
+    img.onload = () => {
+      const max = 1280, scale = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      resolve(c.toDataURL('image/jpeg', 0.82).split(',')[1]);
+    };
+    img.onerror = () => resolve('');
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+// 一覧の写真は、画面に入った時にだけ裏側から読み込む
+const photoObserver = new IntersectionObserver(entries => {
+  entries.forEach(async en => {
+    if (!en.isIntersecting) return;
+    photoObserver.unobserve(en.target);
+    try {
+      const d = await api('&mode=photo&id=' + encodeURIComponent(en.target.dataset.reportId));
+      if (!d.photo) throw new Error('nophoto');
+      const img = document.createElement('img');
+      img.src = d.photo;
+      img.alt = '日報の写真';
+      img.onclick = () => {
+        $('photo-overlay-img').src = d.photo;
+        $('photo-overlay').classList.remove('hidden');
+      };
+      en.target.innerHTML = '';
+      en.target.appendChild(img);
+    } catch (e) {
+      en.target.innerHTML = '<div class="loading">写真を読み込めませんでした</div>';
+    }
+  });
+}, { rootMargin: '200px' });
+$('photo-overlay').onclick = () => $('photo-overlay').classList.add('hidden');
+
+$('photo-btn').onclick = () => $('photo').click();
+$('photo').onchange = () => {
+  const f = $('photo').files[0];
+  if (!f) return;
+  $('photo-preview-img').src = URL.createObjectURL(f);
+  $('photo-preview').classList.remove('hidden');
+  $('photo-btn').textContent = '📷 写真を変更する';
+};
+$('photo-remove').onclick = () => {
+  $('photo').value = '';
+  $('photo-preview').classList.add('hidden');
+  $('photo-btn').textContent = '📷 写真を付ける（1枚）';
+};
 
 async function load() {
   $('status').textContent = '読み込み中…';
@@ -163,6 +235,15 @@ function render(reports) {
     meta.appendChild(b); meta.appendChild(document.createTextNode('　' + rp.date));
     const tx = document.createElement('div'); tx.className = 'text'; tx.textContent = rp.text;
     div.appendChild(meta); div.appendChild(tx);
+    if (rp.photo) {
+      const pw = document.createElement('div'); pw.className = 'photo';
+      const loading = document.createElement('div'); loading.className = 'loading';
+      loading.textContent = '写真を読み込み中…';
+      pw.appendChild(loading);
+      div.appendChild(pw);
+      photoObserver.observe(pw);
+      pw.dataset.reportId = rp.id;
+    }
     const like = document.createElement('div'); like.className = 'like';
     const btn = document.createElement('button');
     const who = document.createElement('span'); who.className = 'who';
@@ -270,17 +351,22 @@ $('back').onclick = load;
 $('send').onclick = async () => {
   const name = $('name').value === '__other' ? $('name-other').value.trim() : $('name').value;
   const text = $('text').value.trim();
+  const photoFile = $('photo').files[0];
   if (!name) { $('status').textContent = '名前を選択してください。'; return; }
-  if (!text) { $('status').textContent = '一言を入力してください。'; return; }
+  if (!text && !photoFile) { $('status').textContent = '一言か写真を入れてください。'; return; }
   $('send').disabled = true;
-  $('status').textContent = '送信中…';
+  $('status').textContent = photoFile ? '写真を含めて送信中…少し時間がかかります' : '送信中…';
   try {
-    const r = await fetch(API, { method:'POST', body: JSON.stringify({pass, name, text}) });
+    const photo = await photoBase64(photoFile);
+    if (photoFile && !photo) { $('status').textContent = '写真を読み込めませんでした。別の写真で試してください。'; $('send').disabled = false; return; }
+    const r = await fetch(API, { method:'POST', body: JSON.stringify({pass, name, text, photo}) });
     const d = await r.json();
-    if (d.error) { $('status').textContent = '送信できませんでした。合言葉を確認してください。'; }
+    if (d.error === 'photo') { $('status').textContent = '写真を保存できませんでした。もう一度試してください。'; }
+    else if (d.error) { $('status').textContent = '送信できませんでした。合言葉を確認してください。'; }
     else {
       localStorage.setItem('nippo-name', name);
       $('text').value = '';
+      $('photo-remove').onclick();
       await load(); loadMonths();
       $('status').textContent = '送信しました。お疲れさまでした。';
     }
