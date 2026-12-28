@@ -27,7 +27,7 @@ body{margin:0;background:#000;color:#fff;font-family:Helvetica,Arial,sans-serif}
 </head>
 <body>
 <div class="wrap">
-<table style="width:100%;border-collapse:collapse"><tr><td style="vertical-align:top;width:46%"><div id="date"></div><div style="margin:6px 0"><a href="#" onclick="location.reload();return false;" style="display:inline-block;background:#222;color:#dfff00;border:2px solid #dfff00;border-radius:10px;padding:8px 22px;font-size:22px;text-decoration:none">更新する</a></div><div id="clock">--:--</div></td><td style="vertical-align:top"><div class="box"><div class="label">天気（高松）　現在 9℃</div>
+<table style="width:100%;border-collapse:collapse"><tr><td style="vertical-align:top;width:46%"><div id="date"></div><div style="margin:6px 0"><a href="#" onclick="location.replace(location.pathname+'?v='+new Date().getTime());return false;" style="display:inline-block;background:#222;color:#dfff00;border:2px solid #dfff00;border-radius:10px;padding:8px 22px;font-size:22px;text-decoration:none">更新する</a></div><div id="clock">--:--</div></td><td style="vertical-align:top"><div class="box"><div class="label">天気（高松）　現在 9℃</div>
 <table class="wtable"><tr>
 <td><div class="wday">今日 12/28（月）</div>
 <svg width="52" height="38" viewBox="0 0 150 110"><ellipse cx="75" cy="48" rx="48" ry="30" fill="#bbb"/><ellipse cx="48" cy="58" rx="34" ry="24" fill="#999"/><ellipse cx="104" cy="58" rx="34" ry="24" fill="#aaa"/><line x1="45" y1="88" x2="38" y2="104" stroke="#6db3ff" stroke-width="6"/><line x1="75" y1="88" x2="68" y2="104" stroke="#6db3ff" stroke-width="6"/><line x1="105" y1="88" x2="98" y2="104" stroke="#6db3ff" stroke-width="6"/></svg>
@@ -75,7 +75,7 @@ function doneItem(el,task,item){
   el.disabled=true;
   var p='';try{p=localStorage.getItem('dashpass')||'';}catch(e){}
   var sc=document.createElement('script');
-  sc.src='https://script.google.com/macros/s/AKfycbwxFmG-YyM8zsHK4rFBAh8vt9XRjOWRmYPA1zpSWYqKd4uxeoGHlklfPIAY4MGDQ1dC/exec?callback=doneCallback&action=done&pass='+encodeURIComponent(p)+'&task='+encodeURIComponent(task)+'&item='+encodeURIComponent(item);
+  sc.src='https://script.google.com/macros/s/AKfycbwxFmG-YyM8zsHK4rFBAh8vt9XRjOWRmYPA1zpSWYqKd4uxeoGHlklfPIAY4MGDQ1dC/exec?callback=doneCallback&action=done&pass='+encodeURIComponent(p)+'&task='+encodeURIComponent(task)+'&item='+encodeURIComponent(item)+'&t='+new Date().getTime();
   document.body.appendChild(sc);
   el.parentNode.style.display='none';
 }
@@ -83,7 +83,7 @@ function doneTask(el,task){
   el.disabled=true;
   var p='';try{p=localStorage.getItem('dashpass')||'';}catch(e){}
   var sc=document.createElement('script');
-  sc.src='https://script.google.com/macros/s/AKfycbwxFmG-YyM8zsHK4rFBAh8vt9XRjOWRmYPA1zpSWYqKd4uxeoGHlklfPIAY4MGDQ1dC/exec?callback=doneCallback&action=doneTask&pass='+encodeURIComponent(p)+'&task='+encodeURIComponent(task);
+  sc.src='https://script.google.com/macros/s/AKfycbwxFmG-YyM8zsHK4rFBAh8vt9XRjOWRmYPA1zpSWYqKd4uxeoGHlklfPIAY4MGDQ1dC/exec?callback=doneCallback&action=doneTask&pass='+encodeURIComponent(p)+'&task='+encodeURIComponent(task)+'&t='+new Date().getTime();
   document.body.appendChild(sc);
   el.parentNode.style.display='none';
 }
@@ -91,7 +91,7 @@ function doneCallback(data){if(data&&data.error){alert('エラー：'+data.error
 function setPass(){var p=prompt('合言葉');if(p){try{localStorage.setItem('dashpass',p);}catch(e){}loadPrivate(p);}}
 function loadPrivate(p){
   var sc=document.createElement('script');
-  sc.src='https://script.google.com/macros/s/AKfycbwxFmG-YyM8zsHK4rFBAh8vt9XRjOWRmYPA1zpSWYqKd4uxeoGHlklfPIAY4MGDQ1dC/exec?callback=showPrivate&pass='+encodeURIComponent(p);
+  sc.src='https://script.google.com/macros/s/AKfycbwxFmG-YyM8zsHK4rFBAh8vt9XRjOWRmYPA1zpSWYqKd4uxeoGHlklfPIAY4MGDQ1dC/exec?callback=showPrivate&pass='+encodeURIComponent(p)+'&t='+new Date().getTime();
   document.body.appendChild(sc);
 }
 var saved='';try{saved=localStorage.getItem('dashpass')||'';}catch(e){}
