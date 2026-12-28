@@ -7,31 +7,48 @@
 <title>RUFFHOUSE Dashboard</title>
 <style>
 body{margin:0;background:#000;color:#fff;font-family:Helvetica,Arial,sans-serif}
-.wrap{padding:28px 36px}
+.wrap{padding:24px 32px}
 #date{font-size:34px;color:#dfff00}
-#clock{font-size:150px;font-weight:bold;line-height:1.05}
-.box{border-top:2px solid #333;padding:18px 0}
-.label{font-size:26px;color:#dfff00;margin-bottom:8px}
+#clock{font-size:132px;font-weight:bold;line-height:1.05}
+#clock .sec{font-size:64px;color:#aaa}
+.box{border-top:2px solid #333;padding:16px 0}
+.label{font-size:26px;color:#dfff00;margin-bottom:10px}
 .body{font-size:34px;line-height:1.45}
-.small{font-size:26px;color:#bbb}
+.small{font-size:24px;color:#bbb}
+.wtable{width:100%;border-collapse:collapse}
+.wtable td{width:50%;text-align:center;vertical-align:top;padding:6px}
+.wday{font-size:28px;color:#ccc}
+.wdesc{font-size:32px}
+.wtemp{font-size:40px}
+.hi{color:#ff7b7b}.lo{color:#7bb8ff}
+.wrain{font-size:30px;color:#9fd0ff}
+.divider{border-left:2px solid #333}
 </style>
 </head>
 <body>
 <div class="wrap">
 <div id="date"></div>
 <div id="clock">--:--</div>
-<div class="box"><div class="label">天気（高松）</div><div class="body" id="weather">現在 9℃　曇り時々晴れ<br>今日 最高9℃／最低4℃　降水確率50%<br>明日 最高11℃／最低3℃　降水確率10%</div></div>
+<div class="box"><div class="label">天気（高松）　現在 9℃</div>
+<table class="wtable"><tr>
+<td><div class="wday">今日 12/28（月）</div>
+<svg width="150" height="110" viewBox="0 0 150 110"><ellipse cx="75" cy="48" rx="48" ry="30" fill="#bbb"/><ellipse cx="48" cy="58" rx="34" ry="24" fill="#999"/><ellipse cx="104" cy="58" rx="34" ry="24" fill="#aaa"/><line x1="45" y1="88" x2="38" y2="104" stroke="#6db3ff" stroke-width="6"/><line x1="75" y1="88" x2="68" y2="104" stroke="#6db3ff" stroke-width="6"/><line x1="105" y1="88" x2="98" y2="104" stroke="#6db3ff" stroke-width="6"/></svg>
+<div class="wdesc">にわか雨</div><div class="wtemp"><span class="hi">9℃</span> <span class="lo">4℃</span></div><div class="wrain">降水確率 50%</div></td>
+<td class="divider"><div class="wday">明日 12/29（火）</div>
+<svg width="150" height="110" viewBox="0 0 150 110"><circle cx="102" cy="38" r="24" fill="#ffb340"/><ellipse cx="66" cy="62" rx="46" ry="28" fill="#bbb"/><ellipse cx="40" cy="72" rx="32" ry="22" fill="#999"/><ellipse cx="94" cy="72" rx="32" ry="22" fill="#aaa"/></svg>
+<div class="wdesc">曇り時々晴れ</div><div class="wtemp"><span class="hi">11℃</span> <span class="lo">3℃</span></div><div class="wrain">降水確率 10%</div></td>
+</tr></table></div>
 <div class="box"><div class="label">今日の公演</div><div class="body">公演はありません</div></div>
 <div class="box"><div class="label">明日の予定</div><div class="body">公演はありません</div></div>
 <div class="box"><div class="label">期限が近いもの</div><div class="body">1月20日 源泉所得税の納付期限<br>1月28日 Jimdo Pro解約期限</div></div>
-<div class="small">更新：2026年12月28日 13:00</div>
+<div class="small">更新：2026年12月28日 13:05</div>
 </div>
 <script>
 function pad(n){return (n<10?'0':'')+n;}
 function tick(){
  var d=new Date();var days=['日','月','火','水','木','金','土'];
  document.getElementById('date').innerHTML=d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日（'+days[d.getDay()]+'）';
- document.getElementById('clock').innerHTML=pad(d.getHours())+':'+pad(d.getMinutes());
+ document.getElementById('clock').innerHTML=pad(d.getHours())+':'+pad(d.getMinutes())+'<span class="sec">:'+pad(d.getSeconds())+'</span>';
 }
 tick();setInterval(tick,1000);
 setTimeout(function(){location.reload();},1800000);
