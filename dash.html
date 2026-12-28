@@ -58,11 +58,20 @@ function showPrivate(data){
   var h='';var last='';
   for(var i=0;i<data.rows.length;i++){
     if(data.rows[i][0]!==last){if(last)h+='</div>';h+='<div class="box"><div class="label">'+data.rows[i][0]+'</div>';last=data.rows[i][0];}
-    h+='<div class="item">・'+data.rows[i][1]+'</div>';
+    if(data.rows[i][0]==='買い物'&&data.rows[i][2]){h+='<div class="item"><input type="checkbox" style="width:26px;height:26px;vertical-align:middle" onclick="doneItem(this,\''+data.rows[i][2]+'\',\''+data.rows[i][3]+'\')"> '+data.rows[i][1]+'</div>';}else{h+='<div class="item">・'+data.rows[i][1]+'</div>';}
   }
   if(last)h+='</div>';
   box.innerHTML=h;
 }
+function doneItem(el,task,item){
+  el.disabled=true;
+  var p='';try{p=localStorage.getItem('dashpass')||'';}catch(e){}
+  var sc=document.createElement('script');
+  sc.src='https://script.google.com/macros/s/AKfycbwxFmG-YyM8zsHK4rFBAh8vt9XRjOWRmYPA1zpSWYqKd4uxeoGHlklfPIAY4MGDQ1dC/exec?callback=doneCallback&action=done&pass='+encodeURIComponent(p)+'&task='+encodeURIComponent(task)+'&item='+encodeURIComponent(item);
+  document.body.appendChild(sc);
+  el.parentNode.style.display='none';
+}
+function doneCallback(data){}
 function setPass(){var p=prompt('合言葉');if(p){try{localStorage.setItem('dashpass',p);}catch(e){}loadPrivate(p);}}
 function loadPrivate(p){
   var sc=document.createElement('script');
