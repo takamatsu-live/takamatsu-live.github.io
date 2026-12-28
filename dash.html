@@ -37,7 +37,7 @@ body{margin:0;background:#000;color:#fff;font-family:Helvetica,Arial,sans-serif}
 <div class="wdesc">曇り時々晴れ</div><div class="wtemp"><span class="hi">11℃</span> <span class="lo">3℃</span></div><div class="wrain">降水確率 10%</div></td>
 </tr></table></div></td></tr></table>
 
-<div class="box"><table style="width:100%;border-collapse:collapse"><tr><td style="width:50%;vertical-align:top;padding-right:12px"><div class="label">今日の公演</div><div class="body">公演はありません</div></td><td style="width:50%;vertical-align:top;border-left:2px solid #333;padding-left:12px"><div class="label">次回の公演</div><div class="body">12/30 エキサイト中條<br>開場19:30／開演20:00</div></td></tr></table></div>
+<div class="box" style="font-weight:bold"><table style="width:100%;border-collapse:collapse"><tr><td style="width:50%;vertical-align:top;padding-right:12px"><div class="label">今日の公演</div><div class="body">公演はありません</div></td><td style="width:50%;vertical-align:top;border-left:2px solid #333;padding-left:12px"><div class="label">次回の公演</div><div class="body">12/30 エキサイト中條<br>開場19:30／開演20:00</div></td></tr></table></div>
 <div id="schedule-box"></div>
 
 <div id="private-box"></div><div class="small">更新：2026年12月28日 13:07</div>
@@ -59,7 +59,7 @@ function showPrivate(data){
   var h='';var last='';var sh='';var slast='';
   for(var i=0;i<data.rows.length;i++){
     if(data.rows[i][0]==='今日の予定'||data.rows[i][0]==='明日の予定'){
-      if(data.rows[i][0]!==slast){if(slast)sh+='</td>';if(!slast)sh+='<div class="box"><table style="width:100%;border-collapse:collapse"><tr>';else sh+='<td style="width:50%;vertical-align:top;border-left:2px solid #333;padding-left:12px">';if(!slast)sh+='<td style="width:50%;vertical-align:top;padding-right:12px">';sh+='<div class="label">'+data.rows[i][0]+'</div>';slast=data.rows[i][0];}
+      if(data.rows[i][0]!==slast){if(slast)sh+='</td>';if(!slast)sh+='<div class="box" style="font-weight:bold"><table style="width:100%;border-collapse:collapse"><tr>';else sh+='<td style="width:50%;vertical-align:top;border-left:2px solid #333;padding-left:12px">';if(!slast)sh+='<td style="width:50%;vertical-align:top;padding-right:12px">';sh+='<div class="label">'+data.rows[i][0]+'</div>';slast=data.rows[i][0];}
       sh+='<div class="item">・'+data.rows[i][1]+'</div>';continue;
     }
     if(data.rows[i][0]!==last){if(last)h+='</div>';h+='<div class="box"><div class="label">'+data.rows[i][0]+'</div>';last=data.rows[i][0];}
