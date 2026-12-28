@@ -58,6 +58,7 @@ function showPrivate(data){
   var h='';var last='';
   for(var i=0;i<data.rows.length;i++){
     if(data.rows[i][0]!==last){if(last)h+='</div>';h+='<div class="box"><div class="label">'+data.rows[i][0]+'</div>';last=data.rows[i][0];}
+    if(data.rows[i][0]==='スタジオ'){var m=data.rows[i][1].match(/(\d+):(\d+)〜(\d+):(\d+)/);if(m){var now=new Date();var end=new Date(now.getFullYear(),now.getMonth(),now.getDate(),parseInt(m[3],10),parseInt(m[4],10));if(now>end){continue;}}}
     if(data.rows[i][0]==='買い物'&&data.rows[i][2]){h+='<div class="item"><input type="checkbox" style="width:26px;height:26px;vertical-align:middle" onclick="doneItem(this,\''+data.rows[i][2]+'\',\''+data.rows[i][3]+'\')"> '+data.rows[i][1]+'</div>';}else{h+='<div class="item">・'+data.rows[i][1]+'</div>';}
   }
   if(last)h+='</div>';
