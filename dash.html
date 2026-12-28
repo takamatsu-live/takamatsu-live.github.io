@@ -11,9 +11,9 @@ body{margin:0;background:#000;color:#fff;font-family:Helvetica,Arial,sans-serif}
 #date{font-size:28px;color:#dfff00}
 #clock{font-size:104px;font-weight:bold;line-height:1.05}
 #clock .sec{font-size:50px;color:#aaa}
-.box{border-top:2px solid #333;padding:10px 0}
-.label{font-size:22px;color:#dfff00;margin-bottom:10px}
-.body{font-size:28px;line-height:1.45}
+.box{background:#141414;border:1px solid #2a2a2a;border-radius:14px;padding:12px 16px;margin:10px 0}
+.label{font-size:21px;color:#dfff00;margin-bottom:6px;letter-spacing:1px}
+.body{font-size:26px;line-height:1.4}.item{font-size:24px;line-height:1.4;padding:2px 0 2px 14px;text-indent:-14px}
 .small{font-size:20px;color:#bbb}
 .wtable{width:100%;border-collapse:collapse}
 .wtable td{width:50%;text-align:center;vertical-align:top;padding:6px}
@@ -57,8 +57,12 @@ setTimeout(function(){location.reload();},1800000);
 function showPrivate(data){
   var box=document.getElementById('private-box');
   if(!data||data.error){box.innerHTML='<div class="label">やること・買い物・スタジオ</div><div class="item"><a href="#" onclick="setPass();return false;" style="color:#dfff00">合言葉を入れる</a></div>';return;}
-  var h='';
-  for(var i=0;i<data.rows.length;i++){h+='<div class="label">'+data.rows[i][0]+'</div><div class="item">'+data.rows[i][1]+'</div>';}
+  var h='';var last='';
+  for(var i=0;i<data.rows.length;i++){
+    if(data.rows[i][0]!==last){if(last)h+='</div>';h+='<div class="box"><div class="label">'+data.rows[i][0]+'</div>';last=data.rows[i][0];}
+    h+='<div class="item">・'+data.rows[i][1]+'</div>';
+  }
+  if(last)h+='</div>';
   box.innerHTML=h;
 }
 function setPass(){var p=prompt('合言葉');if(p){try{localStorage.setItem('dashpass',p);}catch(e){}loadPrivate(p);}}
