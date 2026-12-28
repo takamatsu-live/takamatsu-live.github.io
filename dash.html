@@ -20,11 +20,11 @@ body{margin:0;background:#000;color:#fff;font-family:Helvetica,Arial,sans-serif}
 <div class="wrap">
 <div id="date"></div>
 <div id="clock">--:--</div>
-<div class="box"><div class="label">天気（高松）</div><div class="body" id="weather">取得中…</div></div>
+<div class="box"><div class="label">天気（高松）</div><div class="body" id="weather">現在 9℃　曇り時々晴れ<br>今日 最高9℃／最低4℃　降水確率50%<br>明日 最高11℃／最低3℃　降水確率10%</div></div>
 <div class="box"><div class="label">今日の公演</div><div class="body">公演はありません</div></div>
 <div class="box"><div class="label">明日の予定</div><div class="body">公演はありません</div></div>
 <div class="box"><div class="label">期限が近いもの</div><div class="body">1月20日 源泉所得税の納付期限<br>1月28日 Jimdo Pro解約期限</div></div>
-<div class="small">更新：2026年12月28日 12:55</div>
+<div class="small">更新：2026年12月28日 13:00</div>
 </div>
 <script>
 function pad(n){return (n<10?'0':'')+n;}
@@ -34,19 +34,7 @@ function tick(){
  document.getElementById('clock').innerHTML=pad(d.getHours())+':'+pad(d.getMinutes());
 }
 tick();setInterval(tick,1000);
-var xhr=new XMLHttpRequest();
-xhr.open('GET','https://api.open-meteo.com/v1/forecast?latitude=34.34&longitude=134.04&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=2',true);
-xhr.onreadystatechange=function(){
- if(xhr.readyState===4){
-  if(xhr.status===200){
-   try{
-    var j=eval('('+xhr.responseText+')');
-    document.getElementById('weather').innerHTML='現在 '+Math.round(j.current.temperature_2m)+'℃<br>今日 最高'+Math.round(j.daily.temperature_2m_max[0])+'℃／最低'+Math.round(j.daily.temperature_2m_min[0])+'℃ 降水確率'+j.daily.precipitation_probability_max[0]+'%<br>明日 最高'+Math.round(j.daily.temperature_2m_max[1])+'℃／最低'+Math.round(j.daily.temperature_2m_min[1])+'℃ 降水確率'+j.daily.precipitation_probability_max[1]+'%';
-   }catch(e){document.getElementById('weather').innerHTML='天気を取得できませんでした';}
-  }else{document.getElementById('weather').innerHTML='天気を取得できませんでした';}
- }
-};
-xhr.send(null);
+setTimeout(function(){location.reload();},1800000);
 </script>
 </body>
 </html>
