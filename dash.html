@@ -64,7 +64,7 @@ function showPrivate(data){
     }
     if(data.rows[i][0]!==last){if(last)h+='</div>';h+='<div class="box"><div class="label">'+data.rows[i][0]+'</div>';last=data.rows[i][0];}
     if(data.rows[i][0]==='スタジオ'){var m=data.rows[i][1].match(/(\d+):(\d+)〜(\d+):(\d+)/);if(m){var now=new Date();var end=new Date(now.getFullYear(),now.getMonth(),now.getDate(),parseInt(m[3],10),parseInt(m[4],10));if(now>end){continue;}}}
-    if(data.rows[i][0]==='買い物'&&data.rows[i][2]){h+='<div class="item"><input type="checkbox" style="width:26px;height:26px;vertical-align:middle" onclick="doneItem(this,\''+data.rows[i][2]+'\',\''+data.rows[i][3]+'\')"> '+data.rows[i][1]+'</div>';}else{h+='<div class="item">・'+data.rows[i][1]+'</div>';}
+    if(data.rows[i][0]==='買い物'&&data.rows[i][2]){h+='<div class="item"><input type="checkbox" style="width:26px;height:26px;vertical-align:middle" onclick="doneItem(this,\''+data.rows[i][2]+'\',\''+data.rows[i][3]+'\')"> '+data.rows[i][1]+'</div>';}else if(data.rows[i][0]==='やること'&&data.rows[i][2]){h+='<div class="item"><input type="checkbox" style="width:26px;height:26px;vertical-align:middle" onclick="doneTask(this,\''+data.rows[i][2]+'\')"> '+data.rows[i][1]+'</div>';}else{h+='<div class="item">・'+data.rows[i][1]+'</div>';}
   }
   if(last)h+='</div>';
   if(slast)sh+='</td></tr></table></div>';
@@ -76,6 +76,14 @@ function doneItem(el,task,item){
   var p='';try{p=localStorage.getItem('dashpass')||'';}catch(e){}
   var sc=document.createElement('script');
   sc.src='https://script.google.com/macros/s/AKfycbwxFmG-YyM8zsHK4rFBAh8vt9XRjOWRmYPA1zpSWYqKd4uxeoGHlklfPIAY4MGDQ1dC/exec?callback=doneCallback&action=done&pass='+encodeURIComponent(p)+'&task='+encodeURIComponent(task)+'&item='+encodeURIComponent(item);
+  document.body.appendChild(sc);
+  el.parentNode.style.display='none';
+}
+function doneTask(el,task){
+  el.disabled=true;
+  var p='';try{p=localStorage.getItem('dashpass')||'';}catch(e){}
+  var sc=document.createElement('script');
+  sc.src='https://script.google.com/macros/s/AKfycbwxFmG-YyM8zsHK4rFBAh8vt9XRjOWRmYPA1zpSWYqKd4uxeoGHlklfPIAY4MGDQ1dC/exec?callback=doneCallback&action=doneTask&pass='+encodeURIComponent(p)+'&task='+encodeURIComponent(task);
   document.body.appendChild(sc);
   el.parentNode.style.display='none';
 }
