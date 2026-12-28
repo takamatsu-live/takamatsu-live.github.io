@@ -38,6 +38,7 @@ body{margin:0;background:#000;color:#fff;font-family:Helvetica,Arial,sans-serif}
 </tr></table></div></td></tr></table>
 
 <div class="box"><table style="width:100%;border-collapse:collapse"><tr><td style="width:50%;vertical-align:top;padding-right:12px"><div class="label">今日の公演</div><div class="body">公演はありません</div></td><td style="width:50%;vertical-align:top;border-left:2px solid #333;padding-left:12px"><div class="label">次回の公演</div><div class="body">12/30 エキサイト中條<br>開場19:30／開演20:00</div></td></tr></table></div>
+<div id="schedule-box"></div>
 
 <div id="private-box"></div><div class="small">更新：2026年12月28日 13:07</div>
 </div>
@@ -55,13 +56,19 @@ setTimeout(function(){location.reload();},1800000);
 function showPrivate(data){
   var box=document.getElementById('private-box');
   if(!data||data.error){box.innerHTML='<div class="label">やること・買い物・スタジオ</div><div class="item"><a href="#" onclick="setPass();return false;" style="color:#dfff00">合言葉を入れる</a></div>';return;}
-  var h='';var last='';
+  var h='';var last='';var sh='';var slast='';
   for(var i=0;i<data.rows.length;i++){
+    if(data.rows[i][0]==='今日の予定'||data.rows[i][0]==='明日の予定'){
+      if(data.rows[i][0]!==slast){if(slast)sh+='</td>';if(!slast)sh+='<div class="box"><table style="width:100%;border-collapse:collapse"><tr>';else sh+='<td style="width:50%;vertical-align:top;border-left:2px solid #333;padding-left:12px">';if(!slast)sh+='<td style="width:50%;vertical-align:top;padding-right:12px">';sh+='<div class="label">'+data.rows[i][0]+'</div>';slast=data.rows[i][0];}
+      sh+='<div class="item">・'+data.rows[i][1]+'</div>';continue;
+    }
     if(data.rows[i][0]!==last){if(last)h+='</div>';h+='<div class="box"><div class="label">'+data.rows[i][0]+'</div>';last=data.rows[i][0];}
     if(data.rows[i][0]==='スタジオ'){var m=data.rows[i][1].match(/(\d+):(\d+)〜(\d+):(\d+)/);if(m){var now=new Date();var end=new Date(now.getFullYear(),now.getMonth(),now.getDate(),parseInt(m[3],10),parseInt(m[4],10));if(now>end){continue;}}}
     if(data.rows[i][0]==='買い物'&&data.rows[i][2]){h+='<div class="item"><input type="checkbox" style="width:26px;height:26px;vertical-align:middle" onclick="doneItem(this,\''+data.rows[i][2]+'\',\''+data.rows[i][3]+'\')"> '+data.rows[i][1]+'</div>';}else{h+='<div class="item">・'+data.rows[i][1]+'</div>';}
   }
   if(last)h+='</div>';
+  if(slast)sh+='</td></tr></table></div>';
+  document.getElementById('schedule-box').innerHTML=sh;
   box.innerHTML=h;
 }
 function doneItem(el,task,item){
