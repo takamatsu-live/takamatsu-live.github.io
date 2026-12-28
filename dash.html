@@ -71,7 +71,7 @@ function doneItem(el,task,item){
   document.body.appendChild(sc);
   el.parentNode.style.display='none';
 }
-function doneCallback(data){}
+function doneCallback(data){if(data&&data.error){alert('エラー：'+data.error);location.reload();}}
 function setPass(){var p=prompt('合言葉');if(p){try{localStorage.setItem('dashpass',p);}catch(e){}loadPrivate(p);}}
 function loadPrivate(p){
   var sc=document.createElement('script');
