@@ -113,17 +113,20 @@ def discover_server(account_token):
         raise RuntimeError("Owned Plex server was not found")
     candidates.sort(reverse=True)
     chosen = None
+    attempts = []
     for score, name, uri, token in candidates:
         try:
             req = urllib.request.Request(uri.rstrip("/") + "/identity", headers=plex_headers(token))
             with urllib.request.urlopen(req, timeout=4) as response:
+                attempts.append({"name": name, "uri": uri, "status": response.status})
                 if response.status == 200:
                     chosen = (name, uri, token)
                     break
-        except Exception:
+        except Exception as exc:
+            attempts.append({"name": name, "uri": uri, "error": str(exc)})
             continue
     if not chosen:
-        raise RuntimeError("Plex server connections were not reachable from this PC")
+        raise RuntimeError("Plex server connections were not reachable: " + json.dumps(attempts, ensure_ascii=False))
     name, uri, token = chosen
     config["server_name"] = name
     config["server_url"] = uri
