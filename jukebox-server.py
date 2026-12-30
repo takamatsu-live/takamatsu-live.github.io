@@ -19,7 +19,7 @@ from pathlib import Path
 HOST = "127.0.0.1"
 PORT = 8765
 BASE = Path(__file__).resolve().parent
-VERSION = "2026-12-30-6"
+VERSION = "2026-12-30-7"
 CONFIG_DIR = Path.home() / ".config" / "ruffhouse-jukebox"
 CONFIG_PATH = CONFIG_DIR / "config.json"
 PRODUCT = "RUFFHOUSE JUKEBOX"
@@ -161,12 +161,24 @@ def search_tracks(query, offset=0, limit=60):
     if not section:
         return []
     if not query:
+        # Recommendations: highest user-rated tracks first.
         data = server_request(
             f"/library/sections/{section}/all",
-            {"type": 10, "sort": "addedAt:desc", "X-Plex-Container-Start": 0, "X-Plex-Container-Size": 18},
+            {"type": 10, "sort": "userRating:desc", "X-Plex-Container-Start": 0, "X-Plex-Container-Size": 120},
         )
         items = (data.get("MediaContainer") or {}).get("Metadata") or []
-        return [track_from_metadata(item) for item in items if item.get("type") == "track"]
+        rated = [item for item in items if item.get("type") == "track" and float(item.get("userRating") or 0) > 0]
+        if len(rated) < 18:
+            data = server_request(
+                f"/library/sections/{section}/all",
+                {"type": 10, "sort": "rating:desc", "X-Plex-Container-Start": 0, "X-Plex-Container-Size": 120},
+            )
+            items = (data.get("MediaContainer") or {}).get("Metadata") or []
+            seen = {str(item.get("ratingKey")) for item in rated}
+            for item in items:
+                if item.get("type") == "track" and str(item.get("ratingKey")) not in seen:
+                    rated.append(item)
+        return [track_from_metadata(item) for item in rated[:18]]
 
     if len(query) < 2:
         return []
