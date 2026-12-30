@@ -19,7 +19,7 @@ from pathlib import Path
 HOST = "127.0.0.1"
 PORT = 8765
 BASE = Path(__file__).resolve().parent
-VERSION = "2026-12-30-3"
+VERSION = "2026-12-30-4"
 CONFIG_DIR = Path.home() / ".config" / "ruffhouse-jukebox"
 CONFIG_PATH = CONFIG_DIR / "config.json"
 PRODUCT = "RUFFHOUSE JUKEBOX"
@@ -168,6 +168,8 @@ def search_tracks(query):
         items = (data.get("MediaContainer") or {}).get("Metadata") or []
         return [track_from_metadata(item) for item in items if item.get("type") == "track"]
 
+    if len(query) < 2:
+        return []
     found = []
     seen = set()
 
