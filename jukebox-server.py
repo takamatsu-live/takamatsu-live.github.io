@@ -1,0 +1,333 @@
+#!/usr/bin/env python3
+"""RUFFHOUSE JUKEBOX local backend.
+
+Runs only on the VAIO (127.0.0.1). The Plex token is stored in
+~/.config/ruffhouse-jukebox/config.json with owner-only permissions and is
+never sent to the browser.
+"""
+import json
+import mimetypes
+import os
+import secrets
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+HOST = "127.0.0.1"
+PORT = 8765
+BASE = Path(__file__).resolve().parent
+CONFIG_DIR = Path.home() / ".config" / "ruffhouse-jukebox"
+CONFIG_PATH = CONFIG_DIR / "config.json"
+PRODUCT = "RUFFHOUSE JUKEBOX"
+
+queue = []
+now_playing = None
+pending_pin = None
+
+
+def load_config():
+    if CONFIG_PATH.exists():
+        try:
+            return json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    return {"client_id": str(uuid.uuid4())}
+
+
+def save_config(config):
+    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    CONFIG_PATH.write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.chmod(CONFIG_PATH, 0o600)
+
+
+config = load_config()
+if "client_id" not in config:
+    config["client_id"] = str(uuid.uuid4())
+    save_config(config)
+
+
+def plex_headers(token=None):
+    headers = {
+        "Accept": "application/json",
+        "X-Plex-Product": PRODUCT,
+        "X-Plex-Version": "0.1",
+        "X-Plex-Platform": "Linux",
+        "X-Plex-Device": "VAIO Tap 20",
+        "X-Plex-Device-Name": "RUFFHOUSE JUKEBOX",
+        "X-Plex-Client-Identifier": config["client_id"],
+    }
+    if token:
+        headers["X-Plex-Token"] = token
+    return headers
+
+
+def request_json(url, method="GET", token=None, data=None):
+    body = None
+    headers = plex_headers(token)
+    if data is not None:
+        body = urllib.parse.urlencode(data).encode("utf-8")
+        headers["Content-Type"] = "application/x-www-form-urlencoded"
+    req = urllib.request.Request(url, data=body, headers=headers, method=method)
+    with urllib.request.urlopen(req, timeout=20) as response:
+        raw = response.read()
+        return json.loads(raw.decode("utf-8")) if raw else {}
+
+
+def server_request(path, params=None):
+    if not config.get("server_url") or not config.get("token"):
+        raise RuntimeError("Plex is not configured")
+    url = config["server_url"].rstrip("/") + path
+    if params:
+        url += "?" + urllib.parse.urlencode(params)
+    return request_json(url, token=config["token"])
+
+
+def discover_server(account_token):
+    resources = request_json(
+        "https://plex.tv/api/v2/resources?includeHttps=1&includeRelay=1",
+        token=account_token,
+    )
+    candidates = []
+    for resource in resources:
+        if "server" not in (resource.get("provides") or ""):
+            continue
+        if not resource.get("owned"):
+            continue
+        token = resource.get("accessToken") or account_token
+        for connection in resource.get("connections") or []:
+            uri = connection.get("uri")
+            if not uri:
+                continue
+            score = 0
+            if connection.get("local"):
+                score += 100
+            if not connection.get("relay"):
+                score += 10
+            if uri.startswith("http://"):
+                score += 1
+            candidates.append((score, resource.get("name") or "Plex", uri, token))
+    if not candidates:
+        raise RuntimeError("Owned Plex server was not found")
+    candidates.sort(reverse=True)
+    _, name, uri, token = candidates[0]
+    config["server_name"] = name
+    config["server_url"] = uri
+    config["token"] = token
+    save_config(config)
+
+
+def track_from_metadata(item):
+    duration_ms = int(item.get("duration") or 0)
+    seconds = duration_ms // 1000
+    return {
+        "ratingKey": str(item.get("ratingKey")),
+        "title": item.get("title") or "",
+        "artist": item.get("grandparentTitle") or item.get("originalTitle") or "",
+        "album": item.get("parentTitle") or "",
+        "time": f"{seconds // 60}:{seconds % 60:02d}",
+        "duration": seconds,
+        "thumb": f"/api/thumb/{item.get('ratingKey')}" if item.get("thumb") else "",
+    }
+
+
+def search_tracks(query):
+    if query:
+        data = server_request("/hubs/search", {"query": query, "limit": 60})
+        container = data.get("MediaContainer") or {}
+        tracks = []
+        seen = set()
+        for hub in container.get("Hub") or []:
+            for item in hub.get("Metadata") or []:
+                if item.get("type") != "track":
+                    continue
+                key = str(item.get("ratingKey"))
+                if key in seen:
+                    continue
+                seen.add(key)
+                tracks.append(track_from_metadata(item))
+        return tracks[:60]
+
+    sections = server_request("/library/sections")
+    dirs = (sections.get("MediaContainer") or {}).get("Directory") or []
+    music = next((d for d in dirs if d.get("type") == "artist"), None)
+    if not music:
+        return []
+    data = server_request(
+        f"/library/sections/{music['key']}/all",
+        {"type": 10, "sort": "random", "X-Plex-Container-Start": 0, "X-Plex-Container-Size": 18},
+    )
+    items = (data.get("MediaContainer") or {}).get("Metadata") or []
+    return [track_from_metadata(item) for item in items]
+
+
+def metadata(rating_key):
+    data = server_request(f"/library/metadata/{urllib.parse.quote(str(rating_key))}")
+    items = (data.get("MediaContainer") or {}).get("Metadata") or []
+    if not items:
+        raise RuntimeError("Track was not found")
+    return items[0]
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "RuffhouseJukebox/0.1"
+
+    def log_message(self, fmt, *args):
+        print("%s - %s" % (self.address_string(), fmt % args))
+
+    def send_json(self, payload, status=200):
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def read_json(self):
+        length = int(self.headers.get("Content-Length") or 0)
+        if not length:
+            return {}
+        return json.loads(self.rfile.read(length).decode("utf-8"))
+
+    def proxy(self, plex_path):
+        url = config["server_url"].rstrip("/") + plex_path
+        headers = plex_headers(config["token"])
+        if self.headers.get("Range"):
+            headers["Range"] = self.headers["Range"]
+        req = urllib.request.Request(url, headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=30) as response:
+                self.send_response(response.status)
+                for name in ("Content-Type", "Content-Length", "Content-Range", "Accept-Ranges"):
+                    value = response.headers.get(name)
+                    if value:
+                        self.send_header(name, value)
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                while True:
+                    chunk = response.read(1024 * 128)
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+        except urllib.error.HTTPError as exc:
+            self.send_json({"error": f"Plex returned {exc.code}"}, exc.code)
+
+    def do_GET(self):
+        global now_playing, pending_pin
+        parsed = urllib.parse.urlparse(self.path)
+        path = parsed.path
+        params = urllib.parse.parse_qs(parsed.query)
+        try:
+            if path in ("/", "/index.html"):
+                body = (BASE / "index.html").read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if path == "/api/status":
+                self.send_json({
+                    "configured": bool(config.get("server_url") and config.get("token")),
+                    "serverName": config.get("server_name", ""),
+                    "queue": queue,
+                    "nowPlaying": now_playing,
+                })
+                return
+            if path == "/api/setup/check":
+                if not pending_pin:
+                    self.send_json({"configured": bool(config.get("token")), "waiting": False})
+                    return
+                data = request_json(f"https://plex.tv/api/v2/pins/{pending_pin['id']}")
+                token = data.get("authToken")
+                if not token:
+                    self.send_json({"configured": False, "waiting": True})
+                    return
+                discover_server(token)
+                pending_pin = None
+                self.send_json({"configured": True, "waiting": False, "serverName": config.get("server_name", "")})
+                return
+            if path == "/api/search":
+                query = (params.get("q") or [""])[0].strip()
+                self.send_json({"tracks": search_tracks(query)})
+                return
+            if path == "/api/queue":
+                self.send_json({"queue": queue, "nowPlaying": now_playing})
+                return
+            if path.startswith("/api/thumb/"):
+                item = metadata(path.rsplit("/", 1)[-1])
+                thumb = item.get("thumb")
+                if not thumb:
+                    self.send_json({"error": "No artwork"}, 404)
+                    return
+                self.proxy(thumb)
+                return
+            if path.startswith("/api/stream/"):
+                item = metadata(path.rsplit("/", 1)[-1])
+                media = (item.get("Media") or [{}])[0]
+                part = (media.get("Part") or [{}])[0]
+                key = part.get("key")
+                if not key:
+                    self.send_json({"error": "No audio file"}, 404)
+                    return
+                self.proxy(key)
+                return
+            self.send_json({"error": "Not found"}, 404)
+        except Exception as exc:
+            self.send_json({"error": str(exc)}, 500)
+
+    def do_POST(self):
+        global now_playing, pending_pin
+        parsed = urllib.parse.urlparse(self.path)
+        path = parsed.path
+        try:
+            if path == "/api/setup/start":
+                data = request_json(
+                    "https://plex.tv/api/v2/pins",
+                    method="POST",
+                    data={
+                        "X-Plex-Product": PRODUCT,
+                        "X-Plex-Client-Identifier": config["client_id"],
+                    },
+                )
+                pending_pin = {"id": data["id"], "code": data["code"]}
+                self.send_json({"code": data["code"], "link": "https://plex.tv/link"})
+                return
+            if path == "/api/queue":
+                payload = self.read_json()
+                item = metadata(payload["ratingKey"])
+                track = track_from_metadata(item)
+                if track["duration"] > 15 * 60:
+                    self.send_json({"error": "15分を超える曲はスタッフへ相談してください"}, 400)
+                    return
+                if any(t["ratingKey"] == track["ratingKey"] for t in queue) or (
+                    now_playing and now_playing["ratingKey"] == track["ratingKey"]
+                ):
+                    self.send_json({"error": "この曲はすでに受け付けています"}, 409)
+                    return
+                if len(queue) >= 20:
+                    self.send_json({"error": "リクエストが混み合っています"}, 409)
+                    return
+                queue.append(track)
+                self.send_json({"queue": queue, "position": len(queue), "nowPlaying": now_playing})
+                return
+            if path == "/api/next":
+                now_playing = queue.pop(0) if queue else None
+                self.send_json({"queue": queue, "nowPlaying": now_playing})
+                return
+            if path == "/api/stop":
+                now_playing = None
+                self.send_json({"queue": queue, "nowPlaying": None})
+                return
+            self.send_json({"error": "Not found"}, 404)
+        except Exception as exc:
+            self.send_json({"error": str(exc)}, 500)
+
+
+if __name__ == "__main__":
+    print(f"RUFFHOUSE JUKEBOX: http://{HOST}:{PORT}/")
+    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
