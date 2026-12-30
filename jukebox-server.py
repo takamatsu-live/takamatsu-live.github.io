@@ -19,7 +19,7 @@ from pathlib import Path
 HOST = "127.0.0.1"
 PORT = 8765
 BASE = Path(__file__).resolve().parent
-VERSION = "2026-12-30-5"
+VERSION = "2026-12-30-6"
 CONFIG_DIR = Path.home() / ".config" / "ruffhouse-jukebox"
 CONFIG_PATH = CONFIG_DIR / "config.json"
 PRODUCT = "RUFFHOUSE JUKEBOX"
@@ -156,7 +156,7 @@ def music_section_key():
     return music["key"] if music else None
 
 
-def search_tracks(query):
+def search_tracks(query, offset=0, limit=60):
     section = music_section_key()
     if not section:
         return []
@@ -198,12 +198,14 @@ def search_tracks(query):
         for artist in artists[:3]:
             leaves = server_request(
                 f"/library/metadata/{artist['ratingKey']}/allLeaves",
-                {"type": 10, "X-Plex-Container-Start": 0, "X-Plex-Container-Size": 60},
+                {"type": 10, "X-Plex-Container-Start": offset, "X-Plex-Container-Size": limit},
             )
             add((leaves.get("MediaContainer") or {}).get("Metadata") or [])
     except Exception:
         pass
 
+    if offset:
+        return found[:limit]
     # Track-title match.
     try:
         data = server_request(
@@ -229,7 +231,7 @@ def search_tracks(query):
         t["album"].lower(),
         t["title"].lower(),
     ))
-    return found[:60]
+    return found[:limit]
 
 
 def metadata(rating_key):
@@ -326,7 +328,12 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/api/search":
                 query = (params.get("q") or [""])[0].strip()
-                self.send_json({"tracks": search_tracks(query)})
+                try:
+                    offset = max(0, int((params.get("offset") or ["0"])[0]))
+                except ValueError:
+                    offset = 0
+                tracks = search_tracks(query, offset=offset, limit=60)
+                self.send_json({"tracks": tracks, "offset": offset, "hasMore": len(tracks) >= 60})
                 return
             if path == "/api/queue":
                 self.send_json({"queue": queue, "nowPlaying": now_playing})
