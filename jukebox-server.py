@@ -19,7 +19,7 @@ from pathlib import Path
 HOST = "127.0.0.1"
 PORT = 8765
 BASE = Path(__file__).resolve().parent
-VERSION = "2026-12-30-8"
+VERSION = "2026-12-31-1"
 CONFIG_DIR = Path.home() / ".config" / "ruffhouse-jukebox"
 CONFIG_PATH = CONFIG_DIR / "config.json"
 PRODUCT = "RUFFHOUSE JUKEBOX"
@@ -408,7 +408,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json({"queue": queue, "position": len(queue), "nowPlaying": now_playing})
                 return
             if path == "/api/queue/remove":
-                rating_key = str(body.get("ratingKey") or "")
+                payload = self.read_json()
+                rating_key = str(payload.get("ratingKey") or "")
                 before = len(queue)
                 queue[:] = [t for t in queue if str(t.get("ratingKey")) != rating_key]
                 self.send_json({"queue": queue, "nowPlaying": now_playing, "removed": len(queue) != before})
