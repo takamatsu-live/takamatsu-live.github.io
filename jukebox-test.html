@@ -204,9 +204,11 @@ function renderQueue(){
   queueEl.innerHTML=queue.length?queue.map((t,i)=>`<div class="queue-item"><b>${i+1}. ${esc(t.title)}</b><span>${esc(t.artist)}</span><button class="queue-remove" data-key="${esc(t.ratingKey)}" aria-label="このリクエストを消す">×</button></div>`).join(''):'<div class="empty">まだリクエストはありません</div>';
   queueEl.querySelectorAll('.queue-remove').forEach(btn=>btn.addEventListener('click',async()=>{
     const track=queue.find(t=>String(t.ratingKey)===btn.dataset.key);
-    if(!track||!confirm(`「${track.title}」のリクエストを消しますか？`))return;
-    const data=await api('/api/queue/remove',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ratingKey:track.ratingKey})});
-    queue=data.queue||[];nowPlaying=data.nowPlaying;renderQueue();showToast('リクエストを消しました');
+    if(!track)return;
+    try{
+      const data=await api('/api/queue/remove',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ratingKey:track.ratingKey})});
+      queue=data.queue||[];nowPlaying=data.nowPlaying;renderQueue();showToast('リクエストを消しました');
+    }catch(e){showToast(e.message);}
   }));
   if(nowPlaying){
     document.getElementById('nowTitle').textContent=nowPlaying.title;
