@@ -187,6 +187,11 @@ def search_tracks(query):
             {"type": 8, "query": query, "X-Plex-Container-Start": 0, "X-Plex-Container-Size": 5},
         )
         artists = (data.get("MediaContainer") or {}).get("Metadata") or []
+        qnorm = "".join(ch for ch in query.lower() if ch.isalnum())
+        def artist_match(artist):
+            name = "".join(ch for ch in (artist.get("title") or "").lower() if ch.isalnum())
+            return qnorm in name or name in qnorm
+        artists = [a for a in artists if artist_match(a)]
         for artist in artists[:3]:
             leaves = server_request(
                 f"/library/metadata/{artist['ratingKey']}/allLeaves",
