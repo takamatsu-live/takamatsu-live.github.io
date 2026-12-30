@@ -148,34 +148,80 @@ def track_from_metadata(item):
     }
 
 
-def search_tracks(query):
-    if query:
-        data = server_request("/hubs/search", {"query": query, "limit": 60})
-        container = data.get("MediaContainer") or {}
-        tracks = []
-        seen = set()
-        for hub in container.get("Hub") or []:
-            for item in hub.get("Metadata") or []:
-                if item.get("type") != "track":
-                    continue
-                key = str(item.get("ratingKey"))
-                if key in seen:
-                    continue
-                seen.add(key)
-                tracks.append(track_from_metadata(item))
-        return tracks[:60]
-
+def music_section_key():
     sections = server_request("/library/sections")
     dirs = (sections.get("MediaContainer") or {}).get("Directory") or []
     music = next((d for d in dirs if d.get("type") == "artist"), None)
-    if not music:
+    return music["key"] if music else None
+
+
+def search_tracks(query):
+    section = music_section_key()
+    if not section:
         return []
-    data = server_request(
-        f"/library/sections/{music['key']}/recentlyAdded",
-        {"type": 10, "X-Plex-Container-Start": 0, "X-Plex-Container-Size": 18},
-    )
-    items = (data.get("MediaContainer") or {}).get("Metadata") or []
-    return [track_from_metadata(item) for item in items]
+    if not query:
+        data = server_request(
+            f"/library/sections/{section}/all",
+            {"type": 10, "sort": "addedAt:desc", "X-Plex-Container-Start": 0, "X-Plex-Container-Size": 18},
+        )
+        items = (data.get("MediaContainer") or {}).get("Metadata") or []
+        return [track_from_metadata(item) for item in items if item.get("type") == "track"]
+
+    found = []
+    seen = set()
+
+    def add(items):
+        for item in items or []:
+            if item.get("type") != "track":
+                continue
+            key = str(item.get("ratingKey"))
+            if key in seen:
+                continue
+            seen.add(key)
+            found.append(track_from_metadata(item))
+
+    # Artist match first: customers usually type an artist name.
+    try:
+        data = server_request(
+            f"/library/sections/{section}/search",
+            {"type": 8, "query": query, "X-Plex-Container-Start": 0, "X-Plex-Container-Size": 5},
+        )
+        artists = (data.get("MediaContainer") or {}).get("Metadata") or []
+        for artist in artists[:3]:
+            leaves = server_request(
+                f"/library/metadata/{artist['ratingKey']}/allLeaves",
+                {"type": 10, "X-Plex-Container-Start": 0, "X-Plex-Container-Size": 60},
+            )
+            add((leaves.get("MediaContainer") or {}).get("Metadata") or [])
+    except Exception:
+        pass
+
+    # Track-title match.
+    try:
+        data = server_request(
+            f"/library/sections/{section}/search",
+            {"type": 10, "query": query, "X-Plex-Container-Start": 0, "X-Plex-Container-Size": 60},
+        )
+        add((data.get("MediaContainer") or {}).get("Metadata") or [])
+    except Exception:
+        pass
+
+    # Plex hub search as a fallback for album and fuzzy matches.
+    try:
+        data = server_request("/hubs/search", {"query": query, "limit": 60})
+        for hub in (data.get("MediaContainer") or {}).get("Hub") or []:
+            add(hub.get("Metadata") or [])
+    except Exception:
+        pass
+
+    q = query.lower()
+    found.sort(key=lambda t: (
+        0 if q in t["artist"].lower() else 1 if q in t["title"].lower() else 2,
+        t["artist"].lower(),
+        t["album"].lower(),
+        t["title"].lower(),
+    ))
+    return found[:60]
 
 
 def metadata(rating_key):
