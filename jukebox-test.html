@@ -159,7 +159,7 @@
 let tracks=[];
 const grid=document.getElementById('grid'),search=document.getElementById('search'),count=document.getElementById('count'),resultTitle=document.getElementById('resultTitle');
 const modal=document.getElementById('modal'),queueEl=document.getElementById('queue'),toast=document.getElementById('toast'),audio=document.getElementById('audio');
-let selected=null,queue=[],nowPlaying=null,searchTimer=null;
+let selected=null,queue=[],nowPlaying=null,searchTimer=null,searchSeq=0;
 function initials(name){return (name||'♪').replace(/^The /,'').slice(0,2).toUpperCase()}
 function esc(v){return String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function jacketHtml(t){return t.thumb?`<img src="${esc(t.thumb)}" alt="">`:esc(initials(t.artist))}
