@@ -80,6 +80,12 @@
     footer{padding:11px 16px}.queue-title{font-size:20px}.demo{height:48px}
   }
   @media(max-width:1100px){main{grid-template-columns:360px 1fr}.grid{grid-template-columns:repeat(2,1fr)}.now{min-width:420px}}
+.jacket img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
+  .setup{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;place-items:center;z-index:30;padding:30px}
+  .setup.open{display:grid}.setup-box{width:min(760px,92vw);background:#141414;border:2px solid #dfff00;border-radius:28px;padding:34px;text-align:center}
+  .setup-box h2{font-size:38px;margin:0 0 16px}.setup-box p{font-size:24px;line-height:1.6;color:#ddd}
+  .pin{font-size:76px;font-weight:900;letter-spacing:.18em;color:#dfff00;margin:18px 0}
+  .setup button{height:68px;border:0;border-radius:16px;background:#dfff00;color:#111;font-size:25px;font-weight:900;padding:0 30px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -141,44 +147,48 @@
   </div>
 </div>
 <div class="toast" id="toast"></div>
+<div class="setup" id="setup"><div class="setup-box">
+  <h2>Plex接続</h2>
+  <p id="setupText">スタッフ用設定です。ボタンを押すと4文字のコードが出ます。</p>
+  <div class="pin" id="pin"></div>
+  <button id="setupStart">接続コードを出す</button>
+</div></div>
+<audio id="audio" preload="auto"></audio>
 
 <script>
-const tracks=[
- {title:"A Day in the Life",artist:"The Beatles",album:"Sgt. Pepper's Lonely Hearts Club Band",time:"5:38",color:"linear-gradient(135deg,#ffdf6b,#ff6b6b)"},
- {title:"What's Going On",artist:"Marvin Gaye",album:"What's Going On",time:"3:53",color:"linear-gradient(135deg,#7bdff2,#4361ee)"},
- {title:"Hotel California",artist:"Eagles",album:"Hotel California",time:"6:30",color:"linear-gradient(135deg,#f4a261,#264653)"},
- {title:"Superstition",artist:"Stevie Wonder",album:"Talking Book",time:"4:26",color:"linear-gradient(135deg,#dfff00,#00a896)"},
- {title:"上を向いて歩こう",artist:"坂本九",album:"上を向いて歩こう",time:"3:06",color:"linear-gradient(135deg,#ffd6a5,#ff8fa3)"},
- {title:"真夜中のドア〜stay with me",artist:"松原みき",album:"POCKET PARK",time:"5:12",color:"linear-gradient(135deg,#b8f2e6,#5e60ce)"},
- {title:"Take Five",artist:"The Dave Brubeck Quartet",album:"Time Out",time:"5:24",color:"linear-gradient(135deg,#e0aaff,#3a0ca3)"},
- {title:"Blue Suede Shoes",artist:"Elvis Presley",album:"Elvis Presley",time:"2:00",color:"linear-gradient(135deg,#90e0ef,#0077b6)"},
- {title:"Stand by Me",artist:"Ben E. King",album:"Don't Play That Song!",time:"2:57",color:"linear-gradient(135deg,#f9c74f,#f3722c)"},
- {title:"Imagine",artist:"John Lennon",album:"Imagine",time:"3:03",color:"linear-gradient(135deg,#ffffff,#a9d6e5)"},
- {title:"夢の中へ",artist:"井上陽水",album:"氷の世界",time:"2:37",color:"linear-gradient(135deg,#caffbf,#1982c4)"},
- {title:"接吻",artist:"ORIGINAL LOVE",album:"EYES",time:"5:42",color:"linear-gradient(135deg,#ffc8dd,#6a4c93)"},
- {title:"My Girl",artist:"The Temptations",album:"The Temptations Sing Smokey",time:"2:55",color:"linear-gradient(135deg,#ffe66d,#ef476f)"},
- {title:"Light My Fire",artist:"The Doors",album:"The Doors",time:"7:06",color:"linear-gradient(135deg,#ff8500,#370617)"},
- {title:"イパネマの娘",artist:"Stan Getz & João Gilberto",album:"Getz/Gilberto",time:"5:15",color:"linear-gradient(135deg,#80ed99,#22577a)"},
- {title:"All Along the Watchtower",artist:"The Jimi Hendrix Experience",album:"Electric Ladyland",time:"4:01",color:"linear-gradient(135deg,#f72585,#7209b7)"},
- {title:"雨上がりの夜空に",artist:"RCサクセション",album:"シングル",time:"4:32",color:"linear-gradient(135deg,#4cc9f0,#3f37c9)"},
- {title:"September",artist:"Earth, Wind & Fire",album:"The Best of Earth, Wind & Fire, Vol. 1",time:"3:35",color:"linear-gradient(135deg,#ffb703,#fb8500)"}
-];
+let tracks=[];
 const grid=document.getElementById('grid'),search=document.getElementById('search'),count=document.getElementById('count'),resultTitle=document.getElementById('resultTitle');
-const modal=document.getElementById('modal'),queueEl=document.getElementById('queue'),toast=document.getElementById('toast');
-let selected=null,queue=[];
-function initials(name){return name.replace(/^The /,'').slice(0,2).toUpperCase()}
+const modal=document.getElementById('modal'),queueEl=document.getElementById('queue'),toast=document.getElementById('toast'),audio=document.getElementById('audio');
+let selected=null,queue=[],nowPlaying=null,searchTimer=null;
+function initials(name){return (name||'♪').replace(/^The /,'').slice(0,2).toUpperCase()}
+function esc(v){return String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function jacketHtml(t){return t.thumb?`<img src="${esc(t.thumb)}" alt="">`:esc(initials(t.artist))}
+async function api(path,options){
+  const res=await fetch(path,options);
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok)throw new Error(data.error||'通信エラー');
+  return data;
+}
 function render(){
-  const q=search.value.trim().toLowerCase();
-  const list=tracks.filter(t=>!q||`${t.title} ${t.artist} ${t.album}`.toLowerCase().includes(q));
+  const q=search.value.trim();
   resultTitle.textContent=q?'検索結果':'おすすめ';
-  count.textContent=`${list.length}曲`;
-  grid.innerHTML=list.map((t,i)=>`<button class="card" data-index="${tracks.indexOf(t)}"><span class="jacket" style="background:${t.color}">${initials(t.artist)}</span><span><span class="title">${t.title}</span><span class="artist">${t.artist}</span><span class="album">${t.album}</span><br><span class="meta">${t.time}</span></span></button>`).join('')||'<div class="empty">見つかりませんでした</div>';
+  count.textContent=`${tracks.length}曲`;
+  grid.innerHTML=tracks.map((t,i)=>`<button class="card" data-index="${i}"><span class="jacket">${jacketHtml(t)}</span><span><span class="title">${esc(t.title)}</span><span class="artist">${esc(t.artist)}</span><span class="album">${esc(t.album)}</span><br><span class="meta">${esc(t.time)}</span></span></button>`).join('')||'<div class="empty">見つかりませんでした</div>';
   grid.querySelectorAll('.card').forEach(card=>card.addEventListener('click',()=>openDialog(tracks[Number(card.dataset.index)])));
+}
+async function loadTracks(){
+  const q=search.value.trim();
+  grid.innerHTML='<div class="empty">探しています…</div>';
+  try{
+    const data=await api('/api/search?q='+encodeURIComponent(q));
+    tracks=data.tracks||[];render();
+  }catch(e){
+    tracks=[];count.textContent='';grid.innerHTML=`<div class="empty">${esc(e.message)}</div>`;
+  }
 }
 function openDialog(t){
   selected=t;
-  document.getElementById('dialogJacket').style.background=t.color;
-  document.getElementById('dialogJacket').textContent=initials(t.artist);
+  document.getElementById('dialogJacket').innerHTML=jacketHtml(t);
   document.getElementById('dialogTitle').textContent=t.title;
   document.getElementById('dialogArtist').textContent=t.artist;
   document.getElementById('dialogAlbum').textContent=t.album;
@@ -186,41 +196,98 @@ function openDialog(t){
   modal.classList.add('open');
 }
 function renderQueue(){
-  queueEl.innerHTML=queue.length?queue.map((t,i)=>`<div class="queue-item"><b>${i+1}. ${t.title}</b><span>${t.artist}</span></div>`).join(''):'<div class="empty">まだリクエストはありません</div>';
+  queueEl.innerHTML=queue.length?queue.map((t,i)=>`<div class="queue-item"><b>${i+1}. ${esc(t.title)}</b><span>${esc(t.artist)}</span></div>`).join(''):'<div class="empty">まだリクエストはありません</div>';
+  if(nowPlaying){
+    document.getElementById('nowTitle').textContent=nowPlaying.title;
+    document.getElementById('nowArtist').textContent=nowPlaying.artist;
+    document.getElementById('nowJacket').innerHTML=jacketHtml(nowPlaying);
+  }else{
+    document.getElementById('nowTitle').textContent='店内BGM';
+    document.getElementById('nowArtist').textContent='リクエストを受け付けています';
+    document.getElementById('nowJacket').textContent='♪';
+  }
 }
-function showToast(text){toast.textContent=text;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),2600)}
+function showToast(text){toast.textContent=text;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),3000)}
+async function playNext(){
+  try{
+    const data=await api('/api/next',{method:'POST'});
+    queue=data.queue||[];nowPlaying=data.nowPlaying;
+    renderQueue();
+    if(nowPlaying){
+      audio.src='/api/stream/'+encodeURIComponent(nowPlaying.ratingKey);
+      await audio.play();
+    }else{
+      audio.removeAttribute('src');audio.load();
+    }
+  }catch(e){showToast(e.message)}
+}
+audio.addEventListener('ended',playNext);
 document.getElementById('cancel').addEventListener('click',()=>modal.classList.remove('open'));
-document.getElementById('request').addEventListener('click',()=>{
+document.getElementById('request').addEventListener('click',async()=>{
   if(!selected)return;
-  queue.push(selected);renderQueue();modal.classList.remove('open');
-  showToast(`受け付けました。${queue.length}番目です`);
+  try{
+    const data=await api('/api/queue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ratingKey:selected.ratingKey})});
+    queue=data.queue||[];modal.classList.remove('open');renderQueue();
+    showToast(`受け付けました。${data.position}番目です`);
+    if(!nowPlaying)await playNext();
+  }catch(e){showToast(e.message)}
 });
-document.getElementById('next').addEventListener('click',()=>{
-  const t=queue.shift();
-  if(!t){showToast('次のリクエストはありません');return}
-  document.getElementById('nowTitle').textContent=t.title;
-  document.getElementById('nowArtist').textContent=t.artist;
-  const j=document.getElementById('nowJacket');j.style.background=t.color;j.textContent=initials(t.artist);
-  renderQueue();showToast('再生中です');
-});
-search.addEventListener('input',render);
-document.getElementById('clear').addEventListener('click',()=>{search.value='';render();search.focus()});
+document.getElementById('next').addEventListener('click',playNext);
+search.addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(loadTracks,450)});
+document.getElementById('clear').addEventListener('click',()=>{search.value='';loadTracks()});
 const keyboards={
  abc:"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-'".split(''),
  kana:"あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんー".split('')
 };
 function renderKeyboard(mode){
   const kb=document.getElementById('keyboard');
-  kb.innerHTML=keyboards[mode].map(k=>`<button class="key" data-key="${k}">${k}</button>`).join('')+'<button class="key wide" data-key="BACK">1文字消す</button><button class="key space" data-key=" ">空白</button>';
+  kb.innerHTML=keyboards[mode].map(k=>`<button class="key" data-key="${esc(k)}">${esc(k)}</button>`).join('')+'<button class="key wide" data-key="BACK">1文字消す</button><button class="key space" data-key=" ">空白</button>';
   kb.querySelectorAll('.key').forEach(btn=>btn.addEventListener('click',()=>{
     if(btn.dataset.key==='BACK')search.value=search.value.slice(0,-1);else search.value+=btn.dataset.key;
-    render();
+    clearTimeout(searchTimer);searchTimer=setTimeout(loadTracks,450);
   }));
 }
 document.querySelectorAll('.tab').forEach(tab=>tab.addEventListener('click',()=>{
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));tab.classList.add('active');renderKeyboard(tab.dataset.mode);
 }));
-render();renderKeyboard('abc');renderQueue();
+async function init(){
+  renderKeyboard('abc');
+  try{
+    const status=await api('/api/status');
+    queue=status.queue||[];nowPlaying=status.nowPlaying;renderQueue();
+    if(!status.configured){document.getElementById('setup').classList.add('open');return}
+    await loadTracks();
+  }catch(e){
+    grid.innerHTML='<div class="empty">ジュークボックスの裏側処理につながりません</div>';
+  }
+}
+document.getElementById('setupStart').addEventListener('click',async()=>{
+  const btn=document.getElementById('setupStart');
+  btn.disabled=true;
+  try{
+    const data=await api('/api/setup/start',{method:'POST'});
+    document.getElementById('pin').textContent=data.code;
+    document.getElementById('setupText').innerHTML='iPhoneなどで <b>plex.tv/link</b> を開き、このコードを入力してください。';
+    btn.textContent='接続を待っています…';
+    const timer=setInterval(async()=>{
+      try{
+        const check=await api('/api/setup/check');
+        if(check.configured){
+          clearInterval(timer);
+          document.getElementById('setup').classList.remove('open');
+          showToast('Plexにつながりました');
+          await loadTracks();
+        }
+      }catch(e){
+        clearInterval(timer);btn.disabled=false;btn.textContent='もう一度試す';
+        document.getElementById('setupText').textContent=e.message;
+      }
+    },2500);
+  }catch(e){
+    btn.disabled=false;document.getElementById('setupText').textContent=e.message;
+  }
+});
+init();
 </script>
 </body>
 </html>
