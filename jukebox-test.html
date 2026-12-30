@@ -177,12 +177,15 @@ function render(){
   grid.querySelectorAll('.card').forEach(card=>card.addEventListener('click',()=>openDialog(tracks[Number(card.dataset.index)])));
 }
 async function loadTracks(){
+  const seq=++searchSeq;
   const q=search.value.trim();
   grid.innerHTML='<div class="empty">探しています…</div>';
   try{
     const data=await api('/api/search?q='+encodeURIComponent(q));
+    if(seq!==searchSeq)return;
     tracks=data.tracks||[];render();
   }catch(e){
+    if(seq!==searchSeq)return;
     tracks=[];count.textContent='';grid.innerHTML=`<div class="empty">${esc(e.message)}</div>`;
   }
 }
