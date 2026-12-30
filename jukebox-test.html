@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RUFFHOUSE JUKEBOX 試作</title>
+<title>RUFFHOUSE JUKEBOX</title>
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:#070707;color:#fff;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;overflow:hidden}
@@ -125,7 +125,6 @@
   <footer>
     <div class="queue-title"><small>REQUEST</small>次の曲</div>
     <div class="queue" id="queue"><div class="empty">まだリクエストはありません</div></div>
-    <button class="demo" id="next">試作：次の曲へ</button>
   </footer>
 </div>
 
@@ -241,7 +240,6 @@ document.getElementById('request').addEventListener('click',async()=>{
     if(!nowPlaying)await playNext();
   }catch(e){showToast(e.message)}
 });
-document.getElementById('next').addEventListener('click',playNext);
 search.addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(loadTracks,450)});
 document.getElementById('clear').addEventListener('click',()=>{search.value='';loadTracks()});
 const keyboards={
