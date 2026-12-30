@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RUFFHOUSE JUKEBOX 試作</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#070707;color:#fff;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;overflow:hidden}
+  body{background:radial-gradient(circle at 18% 0%,rgba(223,255,0,.18),transparent 34%),linear-gradient(135deg,#050505,#151515 58%,#050505)}
+  .app{height:100vh;display:grid;grid-template-rows:92px 1fr 118px;padding:22px 28px;gap:18px}
+  header{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid rgba(223,255,0,.55);padding-bottom:14px}
+  .brand{display:flex;align-items:center;gap:18px}
+  .logo{width:58px;height:58px;border:4px solid #dfff00;border-radius:50%;display:grid;place-items:center;color:#dfff00;font-weight:900;font-size:28px;box-shadow:0 0 24px rgba(223,255,0,.25)}
+  h1{margin:0;font-size:42px;letter-spacing:.08em;line-height:1}
+  .sub{color:#dfff00;font-size:19px;font-weight:700;letter-spacing:.22em;margin-top:6px}
+  .now{display:flex;align-items:center;gap:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:10px 18px;min-width:520px}
+  .now-jacket{width:58px;height:58px;border-radius:10px;background:linear-gradient(135deg,#dfff00,#ff7a00);display:grid;place-items:center;color:#111;font-weight:900;font-size:24px}
+  .now small{display:block;color:#dfff00;font-weight:800;letter-spacing:.16em}
+  .now strong{display:block;font-size:24px;white-space:nowrap}
+  .now span{color:#cfcfcf;font-size:17px}
+  main{display:grid;grid-template-columns:430px 1fr;gap:22px;min-height:0}
+  .panel{background:rgba(255,255,255,.065);border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:22px;min-height:0}
+  .search-label{font-size:24px;font-weight:800;margin-bottom:12px}
+  .search-box{display:flex;gap:10px}
+  input{flex:1;min-width:0;height:64px;border-radius:14px;border:2px solid #dfff00;background:#050505;color:#fff;font-size:28px;padding:0 16px;outline:none}
+  .clear{width:72px;border:0;border-radius:14px;background:#2a2a2a;color:#fff;font-size:24px;font-weight:800;cursor:pointer}
+  .hint{color:#cfcfcf;font-size:17px;line-height:1.55;margin:14px 2px}
+  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+  .tab{height:52px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:#171717;color:#fff;font-size:21px;font-weight:800;cursor:pointer}
+  .tab.active{background:#dfff00;color:#111;border-color:#dfff00}
+  .keyboard{display:grid;grid-template-columns:repeat(10,1fr);gap:8px}
+  .key{height:52px;border:0;border-radius:10px;background:#242424;color:#fff;font-size:21px;font-weight:800;cursor:pointer}
+  .key:active,.tab:active,.clear:active{transform:scale(.97)}
+  .key.wide{grid-column:span 3;background:#333}
+  .key.space{grid-column:span 4;background:#333}
+  .results-head{display:flex;justify-content:space-between;align-items:end;margin-bottom:16px}
+  .results-head h2{margin:0;font-size:32px}
+  .count{color:#dfff00;font-size:20px;font-weight:800}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;overflow-y:auto;padding-right:6px;max-height:calc(100vh - 350px)}
+  .card{display:grid;grid-template-columns:104px 1fr;gap:16px;align-items:center;text-align:left;background:#151515;border:1px solid rgba(255,255,255,.15);border-radius:18px;padding:14px;color:#fff;cursor:pointer;min-height:132px}
+  .card:hover,.card:focus{border-color:#dfff00;box-shadow:0 0 0 2px rgba(223,255,0,.35)}
+  .jacket{width:104px;height:104px;border-radius:12px;display:grid;place-items:center;color:rgba(0,0,0,.72);font-size:34px;font-weight:900;text-shadow:0 1px 0 rgba(255,255,255,.35)}
+  .title{font-size:24px;font-weight:900;line-height:1.25}
+  .artist{font-size:20px;color:#f2f2f2;margin-top:5px}
+  .album{font-size:16px;color:#bdbdbd;margin-top:4px;line-height:1.35}
+  .meta{display:inline-block;margin-top:8px;color:#111;background:#dfff00;border-radius:999px;padding:2px 10px;font-weight:900;font-size:15px}
+  footer{display:grid;grid-template-columns:180px 1fr 210px;gap:18px;align-items:stretch;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:16px 20px}
+  .queue-title{font-size:24px;font-weight:900;align-self:center}
+  .queue-title small{display:block;color:#dfff00;font-size:15px;letter-spacing:.16em;margin-bottom:4px}
+  .queue{display:flex;gap:12px;overflow:hidden;align-items:center}
+  .queue-item{min-width:250px;background:#111;border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:10px 14px}
+  .queue-item b{display:block;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .queue-item span{color:#cfcfcf;font-size:15px}
+  .empty{color:#cfcfcf;font-size:20px}
+  .demo{align-self:center;height:58px;border:0;border-radius:14px;background:#2b2b2b;color:#fff;font-size:18px;font-weight:800;cursor:pointer}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;place-items:center;padding:30px;z-index:10}
+  .modal.open{display:grid}
+  .dialog{width:min(760px,92vw);background:#141414;border:2px solid #dfff00;border-radius:28px;padding:30px;box-shadow:0 24px 80px rgba(0,0,0,.65)}
+  .dialog-grid{display:grid;grid-template-columns:220px 1fr;gap:26px;align-items:center}
+  .dialog .jacket{width:220px;height:220px;font-size:64px}
+  .dialog h2{font-size:40px;margin:0 0 10px;line-height:1.2}
+  .dialog p{font-size:24px;margin:6px 0;color:#ddd}
+  .actions{display:grid;grid-template-columns:1fr 1.4fr;gap:16px;margin-top:28px}
+  .actions button{height:72px;border-radius:16px;border:0;font-size:25px;font-weight:900;cursor:pointer}
+  .cancel{background:#2c2c2c;color:#fff}
+  .request{background:#dfff00;color:#111}
+  .toast{position:fixed;left:50%;bottom:150px;transform:translate(-50%,20px);background:#dfff00;color:#111;font-size:28px;font-weight:900;border-radius:999px;padding:16px 30px;opacity:0;pointer-events:none;transition:.25s;z-index:20;box-shadow:0 16px 50px rgba(0,0,0,.45)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(max-width:1100px){main{grid-template-columns:360px 1fr}.grid{grid-template-columns:repeat(2,1fr)}.now{min-width:420px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="logo">R</div>
+      <div><h1>RUFFHOUSE JUKEBOX</h1><div class="sub">MUSIC BAR ・ リクエスト</div></div>
+    </div>
+    <div class="now">
+      <div class="now-jacket" id="nowJacket">♪</div>
+      <div><small>NOW PLAYING</small><strong id="nowTitle">店内BGM</strong><span id="nowArtist">リクエストを受け付けています</span></div>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="search-label">曲を探す</div>
+      <div class="search-box">
+        <input id="search" type="text" placeholder="曲名・アーティスト名" autocomplete="off">
+        <button class="clear" id="clear">消す</button>
+      </div>
+      <div class="hint">Plexの全曲から探せます。<br>ジャケットを押すと、リクエスト前に確認できます。</div>
+      <div class="tabs">
+        <button class="tab active" data-mode="abc">ABC</button>
+        <button class="tab" data-mode="kana">あいうえお</button>
+      </div>
+      <div class="keyboard" id="keyboard"></div>
+    </section>
+
+    <section class="panel">
+      <div class="results-head"><h2 id="resultTitle">おすすめ</h2><div class="count" id="count"></div></div>
+      <div class="grid" id="grid"></div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="queue-title"><small>REQUEST</small>次の曲</div>
+    <div class="queue" id="queue"><div class="empty">まだリクエストはありません</div></div>
+    <button class="demo" id="next">試作：次の曲へ</button>
+  </footer>
+</div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true">
+  <div class="dialog">
+    <div class="dialog-grid">
+      <div class="jacket" id="dialogJacket">♪</div>
+      <div>
+        <h2 id="dialogTitle"></h2>
+        <p id="dialogArtist"></p>
+        <p id="dialogAlbum"></p>
+        <p id="dialogMeta"></p>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="cancel" id="cancel">戻る</button>
+      <button class="request" id="request">この曲をリクエストする</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const tracks=[
+ {title:"A Day in the Life",artist:"The Beatles",album:"Sgt. Pepper's Lonely Hearts Club Band",time:"5:38",color:"linear-gradient(135deg,#ffdf6b,#ff6b6b)"},
+ {title:"What's Going On",artist:"Marvin Gaye",album:"What's Going On",time:"3:53",color:"linear-gradient(135deg,#7bdff2,#4361ee)"},
+ {title:"Hotel California",artist:"Eagles",album:"Hotel California",time:"6:30",color:"linear-gradient(135deg,#f4a261,#264653)"},
+ {title:"Superstition",artist:"Stevie Wonder",album:"Talking Book",time:"4:26",color:"linear-gradient(135deg,#dfff00,#00a896)"},
+ {title:"上を向いて歩こう",artist:"坂本九",album:"上を向いて歩こう",time:"3:06",color:"linear-gradient(135deg,#ffd6a5,#ff8fa3)"},
+ {title:"真夜中のドア〜stay with me",artist:"松原みき",album:"POCKET PARK",time:"5:12",color:"linear-gradient(135deg,#b8f2e6,#5e60ce)"},
+ {title:"Take Five",artist:"The Dave Brubeck Quartet",album:"Time Out",time:"5:24",color:"linear-gradient(135deg,#e0aaff,#3a0ca3)"},
+ {title:"Blue Suede Shoes",artist:"Elvis Presley",album:"Elvis Presley",time:"2:00",color:"linear-gradient(135deg,#90e0ef,#0077b6)"},
+ {title:"Stand by Me",artist:"Ben E. King",album:"Don't Play That Song!",time:"2:57",color:"linear-gradient(135deg,#f9c74f,#f3722c)"},
+ {title:"Imagine",artist:"John Lennon",album:"Imagine",time:"3:03",color:"linear-gradient(135deg,#ffffff,#a9d6e5)"},
+ {title:"夢の中へ",artist:"井上陽水",album:"氷の世界",time:"2:37",color:"linear-gradient(135deg,#caffbf,#1982c4)"},
+ {title:"接吻",artist:"ORIGINAL LOVE",album:"EYES",time:"5:42",color:"linear-gradient(135deg,#ffc8dd,#6a4c93)"},
+ {title:"My Girl",artist:"The Temptations",album:"The Temptations Sing Smokey",time:"2:55",color:"linear-gradient(135deg,#ffe66d,#ef476f)"},
+ {title:"Light My Fire",artist:"The Doors",album:"The Doors",time:"7:06",color:"linear-gradient(135deg,#ff8500,#370617)"},
+ {title:"イパネマの娘",artist:"Stan Getz & João Gilberto",album:"Getz/Gilberto",time:"5:15",color:"linear-gradient(135deg,#80ed99,#22577a)"},
+ {title:"All Along the Watchtower",artist:"The Jimi Hendrix Experience",album:"Electric Ladyland",time:"4:01",color:"linear-gradient(135deg,#f72585,#7209b7)"},
+ {title:"雨上がりの夜空に",artist:"RCサクセション",album:"シングル",time:"4:32",color:"linear-gradient(135deg,#4cc9f0,#3f37c9)"},
+ {title:"September",artist:"Earth, Wind & Fire",album:"The Best of Earth, Wind & Fire, Vol. 1",time:"3:35",color:"linear-gradient(135deg,#ffb703,#fb8500)"}
+];
+const grid=document.getElementById('grid'),search=document.getElementById('search'),count=document.getElementById('count'),resultTitle=document.getElementById('resultTitle');
+const modal=document.getElementById('modal'),queueEl=document.getElementById('queue'),toast=document.getElementById('toast');
+let selected=null,queue=[];
+function initials(name){return name.replace(/^The /,'').slice(0,2).toUpperCase()}
+function render(){
+  const q=search.value.trim().toLowerCase();
+  const list=tracks.filter(t=>!q||`${t.title} ${t.artist} ${t.album}`.toLowerCase().includes(q));
+  resultTitle.textContent=q?'検索結果':'おすすめ';
+  count.textContent=`${list.length}曲`;
+  grid.innerHTML=list.map((t,i)=>`<button class="card" data-index="${tracks.indexOf(t)}"><span class="jacket" style="background:${t.color}">${initials(t.artist)}</span><span><span class="title">${t.title}</span><span class="artist">${t.artist}</span><span class="album">${t.album}</span><br><span class="meta">${t.time}</span></span></button>`).join('')||'<div class="empty">見つかりませんでした</div>';
+  grid.querySelectorAll('.card').forEach(card=>card.addEventListener('click',()=>openDialog(tracks[Number(card.dataset.index)])));
+}
+function openDialog(t){
+  selected=t;
+  document.getElementById('dialogJacket').style.background=t.color;
+  document.getElementById('dialogJacket').textContent=initials(t.artist);
+  document.getElementById('dialogTitle').textContent=t.title;
+  document.getElementById('dialogArtist').textContent=t.artist;
+  document.getElementById('dialogAlbum').textContent=t.album;
+  document.getElementById('dialogMeta').textContent=`演奏時間 ${t.time}`;
+  modal.classList.add('open');
+}
+function renderQueue(){
+  queueEl.innerHTML=queue.length?queue.map((t,i)=>`<div class="queue-item"><b>${i+1}. ${t.title}</b><span>${t.artist}</span></div>`).join(''):'<div class="empty">まだリクエストはありません</div>';
+}
+function showToast(text){toast.textContent=text;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),2600)}
+document.getElementById('cancel').addEventListener('click',()=>modal.classList.remove('open'));
+document.getElementById('request').addEventListener('click',()=>{
+  if(!selected)return;
+  queue.push(selected);renderQueue();modal.classList.remove('open');
+  showToast(`受け付けました。${queue.length}番目です`);
+});
+document.getElementById('next').addEventListener('click',()=>{
+  const t=queue.shift();
+  if(!t){showToast('次のリクエストはありません');return}
+  document.getElementById('nowTitle').textContent=t.title;
+  document.getElementById('nowArtist').textContent=t.artist;
+  const j=document.getElementById('nowJacket');j.style.background=t.color;j.textContent=initials(t.artist);
+  renderQueue();showToast('再生中です');
+});
+search.addEventListener('input',render);
+document.getElementById('clear').addEventListener('click',()=>{search.value='';render();search.focus()});
+const keyboards={
+ abc:"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-'".split(''),
+ kana:"あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんー".split('')
+};
+function renderKeyboard(mode){
+  const kb=document.getElementById('keyboard');
+  kb.innerHTML=keyboards[mode].map(k=>`<button class="key" data-key="${k}">${k}</button>`).join('')+'<button class="key wide" data-key="BACK">1文字消す</button><button class="key space" data-key=" ">空白</button>';
+  kb.querySelectorAll('.key').forEach(btn=>btn.addEventListener('click',()=>{
+    if(btn.dataset.key==='BACK')search.value=search.value.slice(0,-1);else search.value+=btn.dataset.key;
+    render();
+  }));
+}
+document.querySelectorAll('.tab').forEach(tab=>tab.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));tab.classList.add('active');renderKeyboard(tab.dataset.mode);
+}));
+render();renderKeyboard('abc');renderQueue();
+</script>
+</body>
+</html>
