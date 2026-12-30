@@ -49,9 +49,9 @@
   .queue-title{font-size:24px;font-weight:900;align-self:center}
   .queue-title small{display:block;color:#dfff00;font-size:15px;letter-spacing:.16em;margin-bottom:4px}
   .queue{display:flex;gap:12px;overflow:hidden;align-items:center}
-  .queue-item{min-width:250px;background:#111;border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:10px 14px}
+  .queue-item{position:relative;min-width:290px;padding-right:58px;background:#111;border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:10px 14px}
   .queue-item b{display:block;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .queue-item span{color:#cfcfcf;font-size:15px}
+  .queue-item span{color:#cfcfcf;font-size:15px}.queue-remove{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;border-radius:50%;background:#333;color:#fff;font-size:24px;line-height:1;cursor:pointer}
   .empty{color:#cfcfcf;font-size:20px}
   .demo{align-self:center;height:58px;border:0;border-radius:14px;background:#2b2b2b;color:#fff;font-size:18px;font-weight:800;cursor:pointer}
   .modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;place-items:center;padding:30px;z-index:10}
@@ -199,7 +199,13 @@ function openDialog(t){
   modal.classList.add('open');
 }
 function renderQueue(){
-  queueEl.innerHTML=queue.length?queue.map((t,i)=>`<div class="queue-item"><b>${i+1}. ${esc(t.title)}</b><span>${esc(t.artist)}</span></div>`).join(''):'<div class="empty">まだリクエストはありません</div>';
+  queueEl.innerHTML=queue.length?queue.map((t,i)=>`<div class="queue-item"><b>${i+1}. ${esc(t.title)}</b><span>${esc(t.artist)}</span><button class="queue-remove" data-key="${esc(t.ratingKey)}" aria-label="このリクエストを消す">×</button></div>`).join(''):'<div class="empty">まだリクエストはありません</div>';
+  queueEl.querySelectorAll('.queue-remove').forEach(btn=>btn.addEventListener('click',async()=>{
+    const track=queue.find(t=>String(t.ratingKey)===btn.dataset.key);
+    if(!track||!confirm(`「${track.title}」のリクエストを消しますか？`))return;
+    const data=await api('/api/queue/remove',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ratingKey:track.ratingKey})});
+    queue=data.queue||[];nowPlaying=data.nowPlaying;renderQueue();showToast('リクエストを消しました');
+  }));
   if(nowPlaying){
     document.getElementById('nowTitle').textContent=nowPlaying.title;
     document.getElementById('nowArtist').textContent=nowPlaying.artist;
