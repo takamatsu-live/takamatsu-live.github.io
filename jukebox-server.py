@@ -112,7 +112,19 @@ def discover_server(account_token):
     if not candidates:
         raise RuntimeError("Owned Plex server was not found")
     candidates.sort(reverse=True)
-    _, name, uri, token = candidates[0]
+    chosen = None
+    for score, name, uri, token in candidates:
+        try:
+            req = urllib.request.Request(uri.rstrip("/") + "/identity", headers=plex_headers(token))
+            with urllib.request.urlopen(req, timeout=4) as response:
+                if response.status == 200:
+                    chosen = (name, uri, token)
+                    break
+        except Exception:
+            continue
+    if not chosen:
+        raise RuntimeError("Plex server connections were not reachable from this PC")
+    name, uri, token = chosen
     config["server_name"] = name
     config["server_url"] = uri
     config["token"] = token
@@ -156,8 +168,8 @@ def search_tracks(query):
     if not music:
         return []
     data = server_request(
-        f"/library/sections/{music['key']}/all",
-        {"type": 10, "sort": "random", "X-Plex-Container-Start": 0, "X-Plex-Container-Size": 18},
+        f"/library/sections/{music['key']}/recentlyAdded",
+        {"type": 10, "X-Plex-Container-Start": 0, "X-Plex-Container-Size": 18},
     )
     items = (data.get("MediaContainer") or {}).get("Metadata") or []
     return [track_from_metadata(item) for item in items]
@@ -255,6 +267,10 @@ class Handler(BaseHTTPRequestHandler):
                 query = (params.get("q") or [""])[0].strip()
                 self.send_json({"tracks": search_tracks(query)})
                 return
+            if path == "/api/rediscover":
+                discover_server(config.get("token") or "")
+                self.send_json({"configured": True, "serverName": config.get("server_name", ""), "serverUrl": config.get("server_url", "")})
+                return
             if path == "/api/queue":
                 self.send_json({"queue": queue, "nowPlaying": now_playing})
                 return
@@ -296,6 +312,10 @@ class Handler(BaseHTTPRequestHandler):
                 )
                 pending_pin = {"id": data["id"], "code": data["code"]}
                 self.send_json({"code": data["code"], "link": "https://plex.tv/link"})
+                return
+            if path == "/api/rediscover":
+                discover_server(config.get("token") or "")
+                self.send_json({"configured": True, "serverName": config.get("server_name", ""), "serverUrl": config.get("server_url", "")})
                 return
             if path == "/api/queue":
                 payload = self.read_json()
