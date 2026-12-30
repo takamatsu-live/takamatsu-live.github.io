@@ -299,7 +299,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/api/status":
                 self.send_json({
-                    "configured": bool(config.get("server_url") and config.get("token")),
+                    "configured": bool(config.get("server_url") and config.get("token")), "version": VERSION,
                     "serverName": config.get("server_name", ""),
                     "queue": queue,
                     "nowPlaying": now_playing,
