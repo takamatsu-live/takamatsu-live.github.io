@@ -37,7 +37,7 @@
   .results-head{display:flex;justify-content:space-between;align-items:end;margin-bottom:16px}
   .results-head h2{margin:0;font-size:32px}
   .count{color:#dfff00;font-size:20px;font-weight:800}
-  .load-more{width:100%;margin-top:14px;padding:16px;border:0;border-radius:16px;background:#dfff00;color:#111;font-size:22px;font-weight:900;cursor:pointer}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;overflow-y:auto;padding-right:6px;max-height:calc(100vh - 350px)}
+  .load-more{padding:10px 22px;border:0;border-radius:16px;background:#dfff00;color:#111;font-size:22px;font-weight:900;cursor:pointer}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;overflow-y:auto;padding-right:6px;max-height:calc(100vh - 350px)}
   .card{display:grid;grid-template-columns:104px 1fr;gap:16px;align-items:center;text-align:left;background:#151515;border:1px solid rgba(255,255,255,.15);border-radius:18px;padding:14px;color:#fff;cursor:pointer;min-height:132px}
   .card:hover,.card:focus{border-color:#dfff00;box-shadow:0 0 0 2px rgba(223,255,0,.35)}
   .jacket{width:104px;height:104px;border-radius:12px;display:grid;place-items:center;color:rgba(0,0,0,.72);font-size:34px;font-weight:900;text-shadow:0 1px 0 rgba(255,255,255,.35)}
@@ -117,8 +117,8 @@
     </section>
 
     <section class="panel">
-      <div class="results-head"><h2 id="resultTitle">おすすめ</h2><div class="count" id="count"></div></div>
-      <div class="grid" id="grid"></div><button id="loadMore" class="load-more" hidden>もっと見る</button>
+      <div class="results-head"><h2 id="resultTitle">おすすめ</h2><button id="loadMore" class="load-more" hidden>もっと見る</button><div class="count" id="count"></div></div>
+      <div class="grid" id="grid"></div>
     </section>
   </main>
 
