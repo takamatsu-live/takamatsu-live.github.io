@@ -275,6 +275,7 @@ async function playNext(){
   }catch(e){showToast(e.message)}
 }
 audio.addEventListener('ended',playNext);
+document.addEventListener('click',()=>{if(nowPlaying&&audio.paused&&audio.src)audio.play().catch(()=>{})});
 document.getElementById('cancel').addEventListener('click',()=>modal.classList.remove('open'));
 document.getElementById('request').addEventListener('click',async()=>{
   if(!selected)return;
@@ -307,6 +308,8 @@ async function init(){
   try{
     const status=await api('/api/status');
     queue=status.queue||[];nowPlaying=status.nowPlaying;renderQueue();
+    if(nowPlaying){audio.src='/api/stream/'+encodeURIComponent(nowPlaying.ratingKey);audio.play().catch(()=>{})}
+    else if(queue.length){await playNext()}
     if(!status.configured){document.getElementById('setup').classList.add('open');return}
     await loadTracks();
   }catch(e){
