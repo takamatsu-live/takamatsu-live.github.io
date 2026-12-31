@@ -19,7 +19,7 @@ from pathlib import Path
 HOST = "127.0.0.1"
 PORT = 8765
 BASE = Path(__file__).resolve().parent
-VERSION = "2026-12-31-3"
+VERSION = "2026-12-31-4"
 CONFIG_DIR = Path.home() / ".config" / "ruffhouse-jukebox"
 CONFIG_PATH = CONFIG_DIR / "config.json"
 PRODUCT = "RUFFHOUSE JUKEBOX"
@@ -469,6 +469,32 @@ def search_tracks(query, offset=0, limit=60):
     return found[:limit]
 
 
+def japanese_artists_page():
+    section = music_section_key()
+    rows = []
+    for artist in _all_artists(section):
+        title = artist.get("title") or ""
+        if not any("\u3040" <= c <= "\u30ff" or "\u4e00" <= c <= "\u9fff" for c in title):
+            continue
+        sort_title = artist.get("titleSort") or ""
+        aliases = MANUAL_ALIASES.get(title, [])
+        # Reading is usable when sort title differs and contains kana/romaji,
+        # or a manual alias exists.
+        usable = bool(aliases) or (sort_title and sort_title != title)
+        rows.append((title, sort_title, " / ".join(aliases), usable))
+    rows.sort(key=lambda r: (r[3], r[0]))
+    missing = sum(1 for r in rows if not r[3])
+    body = [f"<h1>邦楽アーティスト一覧（{len(rows)}組）</h1>",
+            f"<p>読み検索が効かない可能性のある組: {missing}組（先頭に表示）</p>",
+            "<table border=1 cellspacing=0 cellpadding=4>",
+            "<tr><th>名前</th><th>Plex並び替え名</th><th>読み別名</th><th>読み検索</th></tr>"]
+    for title, sort_title, aliases, usable in rows:
+        mark = "○" if usable else "×"
+        body.append(f"<tr><td>{title}</td><td>{sort_title}</td><td>{aliases}</td><td>{mark}</td></tr>")
+    body.append("</table>")
+    return "<html><head><meta charset=utf-8><title>邦楽アーティスト一覧</title></head><body>" + "".join(body) + "</body></html>"
+
+
 def metadata(rating_key):
     data = server_request(f"/library/metadata/{urllib.parse.quote(str(rating_key))}")
     items = (data.get("MediaContainer") or {}).get("Metadata") or []
@@ -560,6 +586,14 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/rediscover":
                 discover_server(config.get("token") or "")
                 self.send_json({"configured": True, "serverName": config.get("server_name", ""), "serverUrl": config.get("server_url", "")})
+                return
+            if path == "/artists":
+                page = japanese_artists_page().encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(page)))
+                self.end_headers()
+                self.wfile.write(page)
                 return
             if path == "/api/search":
                 query = (params.get("q") or [""])[0].strip()
