@@ -98,35 +98,35 @@
     </div>
     <div class="now">
       <div class="now-jacket" id="nowJacket">♪</div>
-      <div><small>NOW PLAYING</small><strong id="nowTitle">店内BGM</strong><span id="nowArtist">リクエストを受け付けています</span></div>
+      <div><small>NOW PLAYING</small><strong id="nowTitle">House BGM / 店内BGM</strong><span id="nowArtist">Requests welcome / リクエストを受け付けています</span></div>
     </div>
   </header>
 
   <main>
     <section class="panel">
-      <div class="search-label">曲を探す</div>
+      <div class="search-label">SEARCH <small>曲を探す</small></div>
       <div class="search-box">
         <input id="search" type="text" placeholder="曲名・アーティスト名" autocomplete="off">
-        <button class="clear" id="clear">消す</button>
+        <button class="clear" id="clear">CLEAR 消す</button>
       </div>
-      <div class="hint">Plexの全曲から探せます。<br>ジャケットを押すと、リクエスト前に確認できます。</div>
+      <div class="hint">Search all songs. Japanese artists: try romaji (e.g. matsutoya).<br>全曲から探せます。邦楽はローマ字でも探せます。</div>
       <div class="tabs">
         <button class="tab active" data-mode="abc">ABC</button>
-        <button class="tab" data-mode="kana">あいうえお</button>
+        <button class="tab" data-mode="kana">あいうえお KANA</button>
       </div>
       <div class="keyboard" id="keyboard"></div>
     </section>
 
     <section class="panel">
-      <div class="results-head"><h2 id="resultTitle">おすすめ</h2><div class="count" id="count"></div></div>
+      <div class="results-head"><h2 id="resultTitle">RECOMMENDED おすすめ</h2><div class="count" id="count"></div></div>
       <div class="grid" id="grid"></div>
-      <button id="loadMore" class="load-more load-more-bottom" hidden>もっと見る</button>
+      <button id="loadMore" class="load-more load-more-bottom" hidden>MORE もっと見る</button>
     </section>
   </main>
 
   <footer>
-    <div class="queue-title"><small>REQUEST</small>次の曲</div>
-    <div class="queue" id="queue"><div class="empty">まだリクエストはありません</div></div>
+    <div class="queue-title"><small>REQUEST</small>UP NEXT 次の曲</div>
+    <div class="queue" id="queue"><div class="empty">No requests yet / まだリクエストはありません</div></div>
   </footer>
 </div>
 
@@ -143,7 +143,7 @@
     </div>
     <div class="actions">
       <button class="cancel" id="cancel">戻る</button>
-      <button class="request" id="request">この曲をリクエストする</button>
+      <button class="request" id="request">REQUEST THIS SONG この曲をリクエストする</button>
     </div>
   </div>
 </div>
@@ -172,15 +172,15 @@ async function api(path,options){
 }
 function render(){
   const q=search.value.trim();
-  resultTitle.textContent=q?'検索結果':'おすすめ';
-  count.textContent=hasMore?`${tracks.length}曲以上`:`${tracks.length}曲`;document.getElementById('loadMore').hidden=!hasMore;
+  resultTitle.textContent=q?'RESULTS 検索結果':'RECOMMENDED おすすめ';
+  count.textContent=hasMore?`${tracks.length}+ songs / ${tracks.length}曲以上`:`${tracks.length} songs / ${tracks.length}曲`;document.getElementById('loadMore').hidden=!hasMore;
   grid.innerHTML=tracks.map((t,i)=>`<button class="card" data-index="${i}"><span class="jacket">${jacketHtml(t)}</span><span><span class="title">${esc(t.title)}</span><span class="artist">${esc(t.artist)}</span><span class="album">${esc(t.album)}</span><br><span class="meta">${esc(t.time)}</span></span></button>`).join('')||'<div class="empty">見つかりませんでした</div>';
   grid.querySelectorAll('.card').forEach(card=>card.addEventListener('click',()=>openDialog(tracks[Number(card.dataset.index)])));
 }
 async function loadTracks(more=false){
   const seq=++searchSeq;
   const q=search.value.trim();
-  if(!more){searchOffset=0;tracks=[];grid.innerHTML='<div class="empty">探しています…</div>';}
+  if(!more){searchOffset=0;tracks=[];grid.innerHTML='<div class="empty">Searching… / 探しています…</div>';}
   try{
     const data=await api('/api/search?q='+encodeURIComponent(q)+'&offset='+searchOffset);
     if(seq!==searchSeq)return;
@@ -203,7 +203,7 @@ function openDialog(t){
   modal.classList.add('open');
 }
 function renderQueue(){
-  queueEl.innerHTML=queue.length?queue.map((t,i)=>`<div class="queue-item"><b>${i+1}. ${esc(t.title)}</b><span>${esc(t.artist)}</span><button class="queue-remove" data-key="${esc(t.ratingKey)}" aria-label="このリクエストを消す">×</button></div>`).join(''):'<div class="empty">まだリクエストはありません</div>';
+  queueEl.innerHTML=queue.length?queue.map((t,i)=>`<div class="queue-item"><b>${i+1}. ${esc(t.title)}</b><span>${esc(t.artist)}</span><button class="queue-remove" data-key="${esc(t.ratingKey)}" aria-label="このリクエストを消す">×</button></div>`).join(''):'<div class="empty">No requests yet / まだリクエストはありません</div>';
   queueEl.querySelectorAll('.queue-remove').forEach(btn=>btn.addEventListener('click',async()=>{
     const track=queue.find(t=>String(t.ratingKey)===btn.dataset.key);
     if(!track)return;
@@ -217,8 +217,8 @@ function renderQueue(){
     document.getElementById('nowArtist').textContent=nowPlaying.artist;
     document.getElementById('nowJacket').innerHTML=jacketHtml(nowPlaying);
   }else{
-    document.getElementById('nowTitle').textContent='店内BGM';
-    document.getElementById('nowArtist').textContent='リクエストを受け付けています';
+    document.getElementById('nowTitle').textContent='House BGM / 店内BGM';
+    document.getElementById('nowArtist').textContent='Requests welcome / リクエストを受け付けています';
     document.getElementById('nowJacket').textContent='♪';
   }
 }
@@ -243,7 +243,7 @@ document.getElementById('request').addEventListener('click',async()=>{
   try{
     const data=await api('/api/queue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ratingKey:selected.ratingKey})});
     queue=data.queue||[];modal.classList.remove('open');renderQueue();
-    showToast(`受け付けました。${data.position}番目です`);
+    showToast(`Request received! No.${data.position} / 受け付けました。${data.position}番目です`);
     if(!nowPlaying)await playNext();
   }catch(e){showToast(e.message)}
 });
@@ -255,7 +255,7 @@ const keyboards={
 };
 function renderKeyboard(mode){
   const kb=document.getElementById('keyboard');
-  kb.innerHTML=keyboards[mode].map(k=>`<button class="key" data-key="${esc(k)}">${esc(k)}</button>`).join('')+'<button class="key wide" data-key="BACK">1文字消す</button><button class="key space" data-key=" ">空白</button>';
+  kb.innerHTML=keyboards[mode].map(k=>`<button class="key" data-key="${esc(k)}">${esc(k)}</button>`).join('')+'<button class="key wide" data-key="BACK">⌫ 1文字消す</button><button class="key space" data-key=" ">SPACE 空白</button>';
   kb.querySelectorAll('.key').forEach(btn=>btn.addEventListener('click',()=>{
     if(btn.dataset.key==='BACK')search.value=search.value.slice(0,-1);else search.value+=btn.dataset.key;
     clearTimeout(searchTimer);searchTimer=setTimeout(loadTracks,450);
