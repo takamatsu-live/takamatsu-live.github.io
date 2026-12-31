@@ -19,7 +19,7 @@ from pathlib import Path
 HOST = "127.0.0.1"
 PORT = 8765
 BASE = Path(__file__).resolve().parent
-VERSION = "2026-12-31-2"
+VERSION = "2026-12-31-3"
 CONFIG_DIR = Path.home() / ".config" / "ruffhouse-jukebox"
 CONFIG_PATH = CONFIG_DIR / "config.json"
 PRODUCT = "RUFFHOUSE JUKEBOX"
@@ -400,6 +400,7 @@ def search_tracks(query, offset=0, limit=60):
         return []
     found = []
     seen = set()
+    alias_names = set()
 
     def add(items):
         for item in items or []:
@@ -425,6 +426,7 @@ def search_tracks(query, offset=0, limit=60):
         artists = [a for a in artists if artist_match(a)]
         seen_keys = {str(a.get("ratingKey")) for a in artists}
         for a in _alias_artists(section, query):
+            alias_names.add((a.get("title") or "").lower())
             if str(a.get("ratingKey")) not in seen_keys:
                 artists.append(a)
                 seen_keys.add(str(a.get("ratingKey")))
@@ -459,7 +461,7 @@ def search_tracks(query, offset=0, limit=60):
 
     q = query.lower()
     found.sort(key=lambda t: (
-        0 if q in t["artist"].lower() else 1 if q in t["title"].lower() else 2,
+        0 if t["artist"].lower() in alias_names else 1 if q in t["artist"].lower() else 2 if q in t["title"].lower() else 3,
         t["artist"].lower(),
         t["album"].lower(),
         t["title"].lower(),
