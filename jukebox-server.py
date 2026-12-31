@@ -19,7 +19,7 @@ from pathlib import Path
 HOST = "127.0.0.1"
 PORT = 8765
 BASE = Path(__file__).resolve().parent
-VERSION = "2026-12-31-4"
+VERSION = "2026-12-31-5"
 CONFIG_DIR = Path.home() / ".config" / "ruffhouse-jukebox"
 CONFIG_PATH = CONFIG_DIR / "config.json"
 PRODUCT = "RUFFHOUSE JUKEBOX"
@@ -480,7 +480,7 @@ def japanese_artists_page():
         aliases = MANUAL_ALIASES.get(title, [])
         # Reading is usable when sort title differs and contains kana/romaji,
         # or a manual alias exists.
-        usable = bool(aliases) or (sort_title and sort_title != title)
+        usable = bool(aliases) or bool(sort_title and sort_title != title)
         rows.append((title, sort_title, " / ".join(aliases), usable))
     rows.sort(key=lambda r: (r[3], r[0]))
     missing = sum(1 for r in rows if not r[3])
