@@ -19,7 +19,7 @@ from pathlib import Path
 HOST = "127.0.0.1"
 PORT = 8765
 BASE = Path(__file__).resolve().parent
-VERSION = "2026-12-31-6"
+VERSION = "2026-12-31-7"
 CONFIG_DIR = Path.home() / ".config" / "ruffhouse-jukebox"
 CONFIG_PATH = CONFIG_DIR / "config.json"
 PRODUCT = "RUFFHOUSE JUKEBOX"
@@ -285,7 +285,7 @@ MANUAL_ALIASES = {
     "アヤヲ&山田明義": ["あやを&やまだあきよし"],
     "イサジ式": ["いさじしき"],
     "ウルフルケイスケ With THE イナズマ戦隊": ["うるふるけいすけ With THE いなずませんたい"],
-    "エキサイト中條": ["えきさいとなかじょう"],
+    "エキサイト中條": ["えきさいとちゅうじょう", "ちゅうじょう", "chujo"],
     "エバラ健太": ["えばらけんた"],
     "エバラ健太&たっぺえ": ["えばらけんた&たっぺえ"],
     "キャンドルズ (山森大輔+岩崎慧)": ["きゃんどるず (やまもりだいすけ+いわさきけい)"],
