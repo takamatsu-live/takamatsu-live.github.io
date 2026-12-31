@@ -100,6 +100,12 @@ function norm(s) {
     .replace(/[\s・･\-_.,'’"()（）]/g, '');
 }
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+// 「Ayumi Ishida = Ayumi Ishida」のような重複表記は1つだけ表示する
+function cleanDup(s) {
+  const parts = String(s || '').split(' = ').map(x => x.trim()).filter(Boolean);
+  if (parts.length > 1 && parts.every(x => norm(x) === norm(parts[0]))) return parts[0];
+  return String(s || '');
+}
 
 async function load() {
   try {
@@ -197,8 +203,8 @@ function renderTracks(terms) {
     stars += '</div>';
     return '<div class="rec" data-row="' + r.row + '" data-track="' + it.idx + '">' + img +
       '<div><div class="artist">' + esc(trackName) + '</div>' +
-      '<div class="title">' + esc(r.artist) + (r.artistJa && r.artist !== r.artistJa ? ' <span style="font-size:12px;color:#999">' + esc(r.artistJa) + '</span>' : '') + '</div>' +
-      '<div class="meta">' + esc(r.title) + '</div>' + stars + '</div></div>';
+      '<div class="title">' + esc(cleanDup(r.artist)) + (r.artistJa && r.artist !== r.artistJa ? ' <span style="font-size:12px;color:#999">' + esc(r.artistJa) + '</span>' : '') + '</div>' +
+      '<div class="meta">' + esc(cleanDup(r.title)) + '</div>' + stars + '</div></div>';
   }).join('') + (items.length > shown ? '<button id="more" style="display:block;margin:16px auto;padding:13px 34px;border-radius:12px;border:1px solid #444;background:#222;color:#fff;font-size:16px;font-weight:700">次を表示（残り' + (items.length - shown) + '曲）</button>' : '');
   const more = $('more'); if (more) more.onclick = () => { shown += 20; render(); };
   document.querySelectorAll('.rec').forEach(el => {
@@ -230,11 +236,11 @@ function render() {
   }), terms);
   $('count').textContent = '全' + RECORDS.length + '枚 ／ 該当' + hit.length + '枚';
   $('list').innerHTML = hit.slice(0, shown).map(r => {
-    const name = r.artist;
+    const name = cleanDup(r.artist);
     const img = r.thumb ? '<img loading="lazy" src="' + esc(r.thumb) + '" alt="">' : '<div class="noimg">💿</div>';
     return '<div class="rec" data-row="' + r.row + '">' + img +
       '<div><div class="artist">' + esc(name) + (r.artistJa && r.artist !== r.artistJa ? ' <span style="font-size:12px;color:#999;font-weight:400">' + esc(r.artistJa) + '</span>' : '') + '</div>' +
-      '<div class="title">' + esc(r.title) + '</div>' +
+      '<div class="title">' + esc(cleanDup(r.title)) + '</div>' +
       '<div class="meta">' + esc([r.format, r.year, r.shelf].filter(Boolean).join(' ／ ')) + '</div>' + listStarsHtml(r) + '</div></div>';
   }).join('') + (hit.length > shown ? '<button id="more" style="display:block;margin:16px auto;padding:13px 34px;border-radius:12px;border:1px solid #444;background:#222;color:#fff;font-size:16px;font-weight:700">次を表示（残り' + (hit.length - shown) + '枚）</button>' : '');
   const more = $('more'); if (more) more.onclick = () => { shown += 20; render(); };
@@ -300,12 +306,12 @@ function trackListHtml(r) {
   return out.join('');
 }
 function showDetail(r) {
-  const name = r.artist;
+  const name = cleanDup(r.artist);
   openSheet(
     (r.cover ? '<img class="cover" src="' + esc(r.cover) + '" alt="">' : '') +
     '<div class="detail-line"><b>' + esc(name) + '</b>' +
     (r.artistJa && r.artist !== r.artistJa ? ' <span style="font-size:13px;color:#bbb">（' + esc(r.artistJa) + '）</span>' : '') + '</div>' +
-    '<div class="detail-line">' + esc(r.title) + '</div>' +
+    '<div class="detail-line">' + esc(cleanDup(r.title)) + '</div>' +
     (ratingOf(r) ? '<label>評価</label>' + starsHtml(r) : '') +
     '<div class="detail-line">' + esc([r.label, r.catalog, r.format, r.year].filter(Boolean).join(' ／ ')) + '</div>' +
     (r.tracks ? '<label>曲リスト</label><div id="track-list">' + trackListHtml(r) + '</div><div class="track-hint">曲の右の星をタップすると評価できます（同じ星をもう一度で取り消し）</div>' : '') +
@@ -330,11 +336,11 @@ function showDetailBindTracks(r) {
   });
 }
 function showEdit(r) {
-  const name = r.artist;
+  const name = cleanDup(r.artist);
   openSheet(
     (r.cover ? '<img class="cover" src="' + esc(r.cover) + '" alt="">' : '') +
     '<div class="detail-line"><b>' + esc(name) + '</b></div>' +
-    '<div class="detail-line">' + esc(r.title) + '</div>' +
+    '<div class="detail-line">' + esc(cleanDup(r.title)) + '</div>' +
     '<label>アーティスト名</label><input id="f-artist" value="' + esc(r.artist) + '">' +
     '<label>日本語名</label><input id="f-artistJa" value="' + esc(r.artistJa) + '">' +
     '<label>アルバム名・タイトル</label><input id="f-title" value="' + esc(r.title) + '">' +
