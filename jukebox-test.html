@@ -201,7 +201,7 @@ async function loadTracks(more=false){
     if(seq!==searchSeq)return;
     const seen=new Set(tracks.map(t=>String(t.ratingKey)));
     tracks=tracks.concat((data.tracks||[]).filter(t=>!seen.has(String(t.ratingKey))));
-    hasMore=!!data.hasMore;searchOffset+=60;render();
+    hasMore=!!data.hasMore;searchOffset+=(searchOffset===0?62:63);render();
   }catch(e){
     if(seq!==searchSeq)return;
     tracks=[];count.textContent='';grid.innerHTML=`<div class="empty">${esc(e.message)}</div>`;
