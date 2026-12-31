@@ -19,7 +19,7 @@ from pathlib import Path
 HOST = "127.0.0.1"
 PORT = 8765
 BASE = Path(__file__).resolve().parent
-VERSION = "2026-12-31-8"
+VERSION = "2026-12-31-9"
 CONFIG_DIR = Path.home() / ".config" / "ruffhouse-jukebox"
 CONFIG_PATH = CONFIG_DIR / "config.json"
 PRODUCT = "RUFFHOUSE JUKEBOX"
@@ -841,6 +841,13 @@ class Handler(BaseHTTPRequestHandler):
                     offset = 0
                 limit = 62 if offset == 0 else 63
                 tracks = search_tracks(query, offset=offset, limit=limit)
+                kata = "".join(chr(ord(c) + 0x60) if "ぁ" <= c <= "ん" else c for c in query)
+                if kata != query:
+                    seen = {str(t["ratingKey"]) for t in tracks}
+                    for t in search_tracks(kata, offset=offset, limit=limit):
+                        if str(t["ratingKey"]) not in seen:
+                            tracks.append(t)
+                    tracks = tracks[:limit]
                 self.send_json({"tracks": tracks, "offset": offset, "hasMore": len(tracks) >= limit})
                 return
             if path == "/api/queue":
