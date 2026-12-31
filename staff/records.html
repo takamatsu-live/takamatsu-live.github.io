@@ -125,23 +125,32 @@ function listStarsHtml(r) {
     s += '<button data-star="' + i + '" class="' + (i <= n ? 'on' : '') + '" aria-label="星' + i + '">★</button>';
   return s + '</div>';
 }
-function artistKey(r) { return String(r.artistJa || r.artist || ''); }
-function sortRecords(list) {
+function artistKey(r) { return String(r.artist || r.artistJa || ''); }
+function sortRecords(list, terms) {
   const mode = $('sort') ? $('sort').value : 'artist';
   const ja = (a, b) => String(a || '').localeCompare(String(b || ''), 'ja');
   const arr = list.slice();
-  if (mode === 'title') arr.sort((a, b) => ja(a.title, b.title) || ja(artistKey(a), artistKey(b)));
+  // 検索時は、アーティスト名に当たったものを先に、次にアルバム名、最後に曲名など
+  const tier = r => {
+    if (!terms || !terms.length) return 0;
+    const artist = norm([r.artist, r.artistJa].join(' '));
+    if (terms.every(t => artist.indexOf(t) >= 0)) return 0;
+    if (terms.every(t => norm(r.title).indexOf(t) >= 0)) return 1;
+    return 2;
+  };
+  const byTier = (a, b) => tier(a) - tier(b);
+  if (mode === 'title') arr.sort((a, b) => byTier(a, b) || ja(a.title, b.title) || ja(artistKey(a), artistKey(b)));
   else if (mode === 'yearAsc' || mode === 'yearDesc') {
     const dir = mode === 'yearAsc' ? 1 : -1;
     arr.sort((a, b) => {
       const ya = parseInt(a.year, 10), yb = parseInt(b.year, 10);
       const va = isNaN(ya) ? (dir > 0 ? 9999 : -1) : ya;
       const vb = isNaN(yb) ? (dir > 0 ? 9999 : -1) : yb;
-      return (va - vb) * dir || ja(artistKey(a), artistKey(b));
+      return byTier(a, b) || (va - vb) * dir || ja(artistKey(a), artistKey(b));
     });
   }
-  else if (mode === 'rating') arr.sort((a, b) => ratingOf(b) - ratingOf(a) || ja(artistKey(a), artistKey(b)));
-  else arr.sort((a, b) => ja(artistKey(a), artistKey(b)) || ja(a.title, b.title));
+  else if (mode === 'rating') arr.sort((a, b) => byTier(a, b) || ratingOf(b) - ratingOf(a) || ja(artistKey(a), artistKey(b)));
+  else arr.sort((a, b) => byTier(a, b) || ja(artistKey(a), artistKey(b)) || ja(a.title, b.title));
   return arr;
 }
 let shown = 20;
@@ -218,7 +227,7 @@ function render() {
   const hit = sortRecords(RECORDS.filter(r => {
     const hay = norm([r.artist, r.artistJa, r.title, r.label, r.catalog, r.shelf, r.memo, r.tracks].join(' '));
     return terms.every(t => hay.indexOf(t) >= 0);
-  }));
+  }), terms);
   $('count').textContent = '全' + RECORDS.length + '枚 ／ 該当' + hit.length + '枚';
   $('list').innerHTML = hit.slice(0, shown).map(r => {
     const name = r.artist;
