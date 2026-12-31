@@ -38,7 +38,7 @@
   .results-head h2{margin:0;font-size:32px}
   .count{color:#dfff00;font-size:20px;font-weight:800}
   .load-more-bottom{display:block;margin:10px auto 2px;width:220px;height:48px;font-size:20px}
-  .load-more{padding:10px 22px;border:0;border-radius:16px;background:#dfff00;color:#111;font-size:22px;font-weight:900;cursor:pointer}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;overflow-y:auto;padding-right:6px;max-height:calc(100vh - 430px)}
+  .load-more{padding:10px 22px;border:0;border-radius:16px;background:#dfff00;color:#111;font-size:22px;font-weight:900;cursor:pointer}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;overflow-y:auto;padding-right:6px;max-height:calc(100vh - 370px)}
   .card{display:grid;grid-template-columns:104px 1fr;gap:16px;align-items:center;text-align:left;background:#151515;border:1px solid rgba(255,255,255,.15);border-radius:18px;padding:14px;color:#fff;cursor:pointer;min-height:132px}
   .card:hover,.card:focus{border-color:#dfff00;box-shadow:0 0 0 2px rgba(223,255,0,.35)}
   .jacket{width:104px;height:104px;border-radius:12px;display:grid;place-items:center;color:rgba(0,0,0,.72);font-size:34px;font-weight:900;text-shadow:0 1px 0 rgba(255,255,255,.35)}
@@ -75,7 +75,7 @@
     main{gap:16px}.panel{padding:16px}.search-label{font-size:21px;margin-bottom:8px}input{height:54px;font-size:23px}.clear{font-size:20px}
     .hint{font-size:15px;line-height:1.4;margin:9px 2px}.tabs{margin:10px 0}.tab{height:44px;font-size:19px}
     .keyboard{gap:6px}.key{height:42px;font-size:19px}
-    .results-head{margin-bottom:10px}.results-head h2{font-size:27px}.grid{gap:12px;max-height:calc(100vh - 365px)}
+    .results-head{margin-bottom:10px}.results-head h2{font-size:27px}.grid{gap:12px;max-height:calc(100vh - 310px)}
     .card{grid-template-columns:84px 1fr;gap:12px;padding:10px;min-height:104px}.jacket{width:84px;height:84px;font-size:28px}
     .title{font-size:20px}.artist{font-size:17px;margin-top:3px}.album{font-size:14px}.meta{margin-top:5px;font-size:13px}
     footer{padding:11px 16px}.queue-title{font-size:20px}.demo{height:48px}
@@ -99,6 +99,9 @@
   .load-more-bottom{width:260px;white-space:nowrap}
   .queue-title{white-space:nowrap;font-size:21px}
   .tab{white-space:nowrap}
+
+  .more-card{display:grid;place-items:center;background:#dfff00;border-color:#dfff00}
+  .more-label{font-size:34px;font-weight:900;letter-spacing:.14em;color:#111}
 </style>
 </head>
 <body>
@@ -132,8 +135,7 @@
     <section class="panel">
       <div class="results-head"><h2 id="resultTitle">RECOMMENDED</h2><div class="count" id="count"></div></div>
       <div class="grid" id="grid"></div>
-      <button id="loadMore" class="load-more load-more-bottom" hidden>MORE</button>
-    </section>
+          </section>
   </main>
 
   <footer>
@@ -185,9 +187,10 @@ async function api(path,options){
 function render(){
   const q=search.value.trim();
   resultTitle.textContent=q?'RESULTS 検索結果':'RECOMMENDED';
-  count.textContent=hasMore?`${tracks.length}+ songs / ${tracks.length}曲以上`:`${tracks.length} songs / ${tracks.length}曲`;document.getElementById('loadMore').hidden=!hasMore;
-  grid.innerHTML=tracks.map((t,i)=>`<button class="card" data-index="${i}"><span class="jacket">${jacketHtml(t)}</span><span><span class="title">${esc(t.title)}</span><span class="artist">${esc(t.artist)}</span><span class="album">${esc(t.album)}</span><br><span class="meta">${esc(t.time)}</span></span></button>`).join('')||'<div class="empty">見つかりませんでした</div>';
-  grid.querySelectorAll('.card').forEach(card=>card.addEventListener('click',()=>openDialog(tracks[Number(card.dataset.index)])));
+  count.textContent=hasMore?`${tracks.length}+ songs / ${tracks.length}曲以上`:`${tracks.length} songs / ${tracks.length}曲`;
+  grid.innerHTML=(tracks.map((t,i)=>`<button class="card" data-index="${i}"><span class="jacket">${jacketHtml(t)}</span><span><span class="title">${esc(t.title)}</span><span class="artist">${esc(t.artist)}</span><span class="album">${esc(t.album)}</span><br><span class="meta">${esc(t.time)}</span></span></button>`).join('')+(hasMore?'<button class="card more-card" id="moreCard"><span class="more-label">MORE</span></button>':''))||'<div class="empty">見つかりませんでした</div>';
+  grid.querySelectorAll('.card[data-index]').forEach(card=>card.addEventListener('click',()=>openDialog(tracks[Number(card.dataset.index)])));
+  const mc=document.getElementById('moreCard');if(mc)mc.addEventListener('click',()=>loadTracks(true));
 }
 async function loadTracks(more=false){
   const seq=++searchSeq;
@@ -204,7 +207,6 @@ async function loadTracks(more=false){
     tracks=[];count.textContent='';grid.innerHTML=`<div class="empty">${esc(e.message)}</div>`;
   }
 }
-document.getElementById('loadMore').addEventListener('click',()=>loadTracks(true));
 function openDialog(t){
   selected=t;
   document.getElementById('dialogJacket').innerHTML=jacketHtml(t);
