@@ -101,10 +101,12 @@ function norm(s) {
 }
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 // 「Ayumi Ishida = Ayumi Ishida」のような重複表記は1つだけ表示する
-function cleanDup(s) {
+function cleanDup(s, isArtist) {
   const parts = String(s || '').split(' = ').map(x => x.trim()).filter(Boolean);
-  if (parts.length > 1 && parts.every(x => norm(x) === norm(parts[0]))) return parts[0];
-  return String(s || '');
+  const base = (parts.length > 1 && parts.every(x => norm(x) === norm(parts[0])))
+    ? parts[0] : String(s || '');
+  // Discogsの同名区別「Ann Lewis (2)」の末尾数字は表示しない
+  return isArtist ? base.replace(/\s*\(\d+\)\s*$/, '') : base;
 }
 
 async function load() {
@@ -203,7 +205,7 @@ function renderTracks(terms) {
     stars += '</div>';
     return '<div class="rec" data-row="' + r.row + '" data-track="' + it.idx + '">' + img +
       '<div><div class="artist">' + esc(trackName) + '</div>' +
-      '<div class="title">' + esc(cleanDup(r.artist)) + (r.artistJa && r.artist !== r.artistJa ? ' <span style="font-size:12px;color:#999">' + esc(r.artistJa) + '</span>' : '') + '</div>' +
+      '<div class="title">' + esc(cleanDup(r.artist, true)) + (r.artistJa && r.artist !== r.artistJa ? ' <span style="font-size:12px;color:#999">' + esc(r.artistJa) + '</span>' : '') + '</div>' +
       '<div class="meta">' + esc(cleanDup(r.title)) + '</div>' + stars + '</div></div>';
   }).join('') + (items.length > shown ? '<button id="more" style="display:block;margin:16px auto;padding:13px 34px;border-radius:12px;border:1px solid #444;background:#222;color:#fff;font-size:16px;font-weight:700">次を表示（残り' + (items.length - shown) + '曲）</button>' : '');
   const more = $('more'); if (more) more.onclick = () => { shown += 20; render(); };
@@ -236,7 +238,7 @@ function render() {
   }), terms);
   $('count').textContent = '全' + RECORDS.length + '枚 ／ 該当' + hit.length + '枚';
   $('list').innerHTML = hit.slice(0, shown).map(r => {
-    const name = cleanDup(r.artist);
+    const name = cleanDup(r.artist, true);
     const img = r.thumb ? '<img loading="lazy" src="' + esc(r.thumb) + '" alt="">' : '<div class="noimg">💿</div>';
     return '<div class="rec" data-row="' + r.row + '">' + img +
       '<div><div class="artist">' + esc(name) + (r.artistJa && r.artist !== r.artistJa ? ' <span style="font-size:12px;color:#999;font-weight:400">' + esc(r.artistJa) + '</span>' : '') + '</div>' +
@@ -306,7 +308,7 @@ function trackListHtml(r) {
   return out.join('');
 }
 function showDetail(r) {
-  const name = cleanDup(r.artist);
+  const name = cleanDup(r.artist, true);
   openSheet(
     (r.cover ? '<img class="cover" src="' + esc(r.cover) + '" alt="">' : '') +
     '<div class="detail-line"><b>' + esc(name) + '</b>' +
@@ -336,7 +338,7 @@ function showDetailBindTracks(r) {
   });
 }
 function showEdit(r) {
-  const name = cleanDup(r.artist);
+  const name = cleanDup(r.artist, true);
   openSheet(
     (r.cover ? '<img class="cover" src="' + esc(r.cover) + '" alt="">' : '') +
     '<div class="detail-line"><b>' + esc(name) + '</b></div>' +
